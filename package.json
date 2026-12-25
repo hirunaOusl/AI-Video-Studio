@@ -5,6 +5,7 @@
   "description": "Reusable code-based AI video studio built with Remotion, React, TypeScript, and FFmpeg.",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "validate": "tsx scripts/validate-project.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@remotion/cli": "4.0.551",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "ajv": "8.20.0",

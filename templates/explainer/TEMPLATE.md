@@ -17,7 +17,7 @@ It is designed to pair with a single style blueprint and per-project scene compo
 |---|---|
 | Aspect ratio | 16:9 (1920×1080) |
 | Frame rate | 30 fps |
-| Total duration | 36 seconds (1080 frames) |
+| Total duration | 36 seconds (1080 frames) with all five beats; 27 seconds (810 frames) when proof is folded into solution |
 | Supported styles | `cinematic-dark` |
 
 ## Scene Sequence
@@ -27,11 +27,14 @@ It is designed to pair with a single style blueprint and per-project scene compo
 | 1 | `hook` | Hook | 5 s | Yes | Stop the viewer with one bold claim or question. No preamble. |
 | 2 | `problem` | Problem | 8 s | Yes | Name the tension or cost the audience recognizes. |
 | 3 | `solution` | Solution | 10 s | Yes | Introduce the idea or product and how it resolves the problem. |
-| 4 | `proof` | Proof | 8 s | Yes | Give one concrete reason to believe: metric, quote, or demo moment. |
+| 4 | `proof` | Proof | 8 s | No | Give one concrete reason to believe: metric, quote, or demo moment. For short formats, fold this beat into the solution or call to action. |
 | 5 | `cta` | Call to Action | 5 s | Yes | Tell the viewer exactly what to do next. |
 
 Slots may be merged or reordered by a project only when its `scene-plan.json` explains why.
 The machine-readable source of these defaults is `manifest.ts`.
+
+For a four-scene explainer (as used by `projects/demo-explainer`), the optional `proof` beat
+is folded into the `solution` scene and documented in that scene's `notes`.
 
 ## Scene Requirements
 

@@ -1,0 +1,14 @@
+{
+  "slug": "demo-explainer",
+  "title": "Why Code-Based Video",
+  "description": "A 27-second hand-authored explainer demonstrating the cinematic-dark style and the explainer template.",
+  "template": "explainer",
+  "style": "cinematic-dark",
+  "compositionId": "DemoExplainer",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "aspectRatio": "16:9",
+  "durationInFrames": 810,
+  "scenePlan": "scene-plan.json"
+}

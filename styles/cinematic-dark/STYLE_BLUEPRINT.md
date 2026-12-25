@@ -32,7 +32,7 @@ Rules:
 
 ## Typography
 
-Phase 1A uses a system font stack so no font assets are downloaded:
+The current implementation uses a system font stack so no font assets are downloaded:
 
 - Display / body: `"Segoe UI", "Helvetica Neue", Arial, sans-serif`
 - Labels / code: `Consolas, "Cascadia Mono", "Courier New", monospace`

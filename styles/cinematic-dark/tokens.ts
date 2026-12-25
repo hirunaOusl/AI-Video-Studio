@@ -17,7 +17,7 @@ export const cinematicDark = {
     shadow: 'rgba(0, 0, 0, 0.55)',
   },
   fonts: {
-    // Phase 1A uses system fonts only so no font assets are downloaded.
+    // The initial implementation uses system fonts only so no font assets are downloaded.
     display: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
     body: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
     mono: 'Consolas, "Cascadia Mono", "Courier New", monospace',

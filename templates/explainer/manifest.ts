@@ -57,9 +57,10 @@ export const explainerTemplate: ExplainerTemplate = {
     {
       id: 'proof',
       label: 'Proof',
-      purpose: 'Give one concrete reason to believe: metric, quote, or demo moment.',
+      purpose:
+        'Give one concrete reason to believe. Optional for short formats: fold this beat into the solution or call to action.',
       defaultDurationSeconds: 8,
-      required: true,
+      required: false,
     },
     {
       id: 'cta',

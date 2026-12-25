@@ -1,0 +1,82 @@
+{
+  "projectSlug": "demo-explainer",
+  "template": "explainer",
+  "style": "cinematic-dark",
+  "scenes": [
+    {
+      "id": "S01Hook",
+      "slot": "hook",
+      "title": "Hook",
+      "startFrame": 0,
+      "durationInFrames": 150,
+      "props": {
+        "eyebrow": "AI Video Studio",
+        "headline": "Your next video shouldn't start from zero.",
+        "support": "Reusable templates, styles, and scenes turn one good layout into every video you make."
+      },
+      "notes": "Opens on the core tension with a hero statement; accent rule draws in last."
+    },
+    {
+      "id": "S02Problem",
+      "slot": "problem",
+      "title": "Problem",
+      "startFrame": 150,
+      "durationInFrames": 210,
+      "props": {
+        "eyebrow": "The problem",
+        "headline": "Every new video restarts the same manual work.",
+        "points": [
+          "Layouts rebuilt from scratch",
+          "Timing re-guessed on every edit",
+          "Exports handled one file at a time"
+        ],
+        "closing": "That is not a system. It is a recurring cost."
+      },
+      "notes": "Three numbered rows reveal in sequence on the right while the headline holds on the left."
+    },
+    {
+      "id": "S03Solution",
+      "slot": "solution",
+      "title": "Solution + proof",
+      "startFrame": 360,
+      "durationInFrames": 300,
+      "props": {
+        "eyebrow": "The solution",
+        "headline": "One reusable system, from blueprint to scene.",
+        "pillars": [
+          {
+            "label": "STYLE",
+            "title": "Cinematic Dark",
+            "description": "One blueprint and token set keep every frame on brand."
+          },
+          {
+            "label": "TEMPLATE",
+            "title": "Explainer",
+            "description": "A repeatable story structure for short videos."
+          },
+          {
+            "label": "CODE",
+            "title": "React Components",
+            "description": "Each scene is code: versioned, reviewable, reusable."
+          }
+        ],
+        "proof": "Proof: four scenes, one scene plan, and a single calculated timeline."
+      },
+      "notes": "Merges the optional proof beat into the solution scene: the proof line beneath the pillars supplies the concrete evidence, which is why this four-scene plan omits a separate proof slot."
+    },
+    {
+      "id": "S04Cta",
+      "slot": "cta",
+      "title": "Call to Action",
+      "startFrame": 660,
+      "durationInFrames": 150,
+      "props": {
+        "eyebrow": "The takeaway",
+        "headline": "Build once. Re-render anytime.",
+        "support": "AI Video Studio is a reusable, code-based pipeline for every video you make.",
+        "action": "Start with one reusable blueprint."
+      },
+      "notes": "Centered closing statement with a single gold action label."
+    }
+  ]
+}

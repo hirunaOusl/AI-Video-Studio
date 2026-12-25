@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "AI Video Studio Scene Plan",
-  "description": "Ordered list of scenes for a project, mapped to explainer template slots. A Phase 1A foundation contract; runtime validation is added with the pipeline scripts.",
+  "description": "Ordered list of scenes for a project, mapped to explainer template slots. Validated at build time by scripts/validate-project.ts.",
   "type": "object",
   "additionalProperties": false,
   "required": ["projectSlug", "template", "style", "scenes"],
