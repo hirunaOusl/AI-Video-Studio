@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AI Video Studio Script",
+  "description": "Canonical structured video script for a project. Scene startFrame values are derived from durationInFrames and must not be stored here. Validated at build time; component props are validated against contracts/scene-props/*.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["projectSlug", "title", "template", "style", "scenes"],
+  "properties": {
+    "projectSlug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Must match the project folder and project.json slug."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "template": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Template ID; must exist in the template registry."
+    },
+    "style": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Style ID; must exist in the style registry."
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "component",
+          "slot",
+          "title",
+          "durationInFrames",
+          "props"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Unique scene instance ID within this project."
+          },
+          "component": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Reusable scene component ID or project-local scene component ID."
+          },
+          "slot": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "description": "Narrative beat; must exist in the selected template manifest."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "durationInFrames": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Positive integer duration. startFrame is derived from this."
+          },
+          "props": {
+            "type": "object",
+            "description": "Scene content validated against the selected component's props schema."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    }
+  }
+}

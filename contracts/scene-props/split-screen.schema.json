@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Split Screen Scene Props",
+  "description": "Props for the reusable split-screen scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["left", "right"],
+  "properties": {
+    "eyebrow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "heading": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "left": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "right": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    }
+  }
+}

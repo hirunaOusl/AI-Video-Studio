@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Image Scene Props",
+  "description": "Props for the reusable image scene. src must be a local asset under public/projects/<slug>/ with a lowercase .png, .jpg, .jpeg, or .webp extension. Remote URLs, absolute paths, backslashes, and traversal segments are rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["src", "alt"],
+  "properties": {
+    "src": {
+      "type": "string",
+      "pattern": "^projects/[a-z0-9]+(?:-[a-z0-9]+)*/(?:[A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*\\.(?:png|jpe?g|webp)$",
+      "description": "Public-relative local project asset path, for example projects/studio-intro/hero.png."
+    },
+    "alt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "eyebrow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "caption": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    }
+  }
+}

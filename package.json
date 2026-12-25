@@ -11,6 +11,7 @@
     "preview": "tsx scripts/preview.ts",
     "render": "tsx scripts/render.ts",
     "export": "tsx scripts/export-mp4.ts",
+    "test": "node --import tsx --test tests/timing.test.ts tests/schemas.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

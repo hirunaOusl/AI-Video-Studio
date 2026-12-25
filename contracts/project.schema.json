@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "AI Video Studio Project Manifest",
-  "description": "Describes one video project: its template, style, composition settings, and scene-plan location. Validated at build time by scripts/validate-project.ts.",
+  "description": "Describes one video project: its template, style, composition settings, and either a canonical script.json or a legacy scene-plan.json pointer. Validated at build time by scripts/validate-project.ts.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,8 +14,19 @@
     "width",
     "height",
     "aspectRatio",
-    "durationInFrames",
-    "scenePlan"
+    "durationInFrames"
+  ],
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["script"],
+      "properties": {"script": {"type": "string", "minLength": 1}}
+    },
+    {
+      "type": "object",
+      "required": ["scenePlan"],
+      "properties": {"scenePlan": {"type": "string", "minLength": 1}}
+    }
   ],
   "properties": {
     "slug": {
@@ -66,10 +77,15 @@
       "type": "integer",
       "minimum": 1
     },
+    "script": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to the canonical script.json, relative to the project folder."
+    },
     "scenePlan": {
       "type": "string",
       "minLength": 1,
-      "description": "Path to the scene plan, relative to the project folder."
+      "description": "Legacy path to scene-plan.json, relative to the project folder. Use script instead for new projects."
     }
   }
 }

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Call to Action Scene Props",
+  "description": "Props for the reusable call-to-action scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eyebrow", "headline", "support", "action"],
+  "properties": {
+    "eyebrow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90
+    },
+    "support": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quote Scene Props",
+  "description": "Props for the reusable quote scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["quote", "attribution"],
+  "properties": {
+    "eyebrow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 220
+    },
+    "attribution": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Hook Scene Props",
+  "description": "Props for the reusable hook scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eyebrow", "headline", "support"],
+  "properties": {
+    "eyebrow": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90
+    },
+    "support": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    }
+  }
+}
