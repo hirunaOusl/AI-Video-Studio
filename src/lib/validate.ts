@@ -3,7 +3,7 @@ import type {ExplainerSlotId} from '../../templates/explainer/manifest';
 import {isStyleId} from '../registry/styles';
 import {getTemplateEntry, isTemplateId} from '../registry/templates';
 
-export type ProjectManifest = {
+export type ProjectManifestBase = {
   slug: string;
   title: string;
   description?: string;
@@ -15,7 +15,36 @@ export type ProjectManifest = {
   height: number;
   aspectRatio: string;
   durationInFrames: number;
+};
+
+/** Legacy project manifest that points to scene-plan.json. */
+export type LegacyProjectManifest = ProjectManifestBase & {
   scenePlan: string;
+};
+
+/** Canonical project manifest that points to script.json. */
+export type CanonicalProjectManifest = ProjectManifestBase & {
+  script: string;
+};
+
+/**
+ * Schema-valid project manifests have exactly one plan pointer (enforced by
+ * project.schema.json oneOf). Use the type guards below to narrow safely.
+ */
+export type ProjectManifest =
+  | LegacyProjectManifest
+  | CanonicalProjectManifest;
+
+export const isLegacyProjectManifest = (
+  project: ProjectManifest,
+): project is LegacyProjectManifest => {
+  return 'scenePlan' in project;
+};
+
+export const isCanonicalProjectManifest = (
+  project: ProjectManifest,
+): project is CanonicalProjectManifest => {
+  return 'script' in project;
 };
 
 export type ScenePlanEntry = {
@@ -49,7 +78,7 @@ export type ValidateProjectOptions = {
 export type ProjectValidationResult =
   | {
       valid: true;
-      project: ProjectManifest;
+      project: LegacyProjectManifest;
       scenePlan: ScenePlan;
       totalDurationInFrames: number;
       durationSeconds: number;
@@ -59,7 +88,10 @@ export type ProjectValidationResult =
       errors: string[];
     };
 
-const formatAjvError = (fileLabel: string, error: ErrorObject): string => {
+export const formatAjvError = (
+  fileLabel: string,
+  error: ErrorObject,
+): string => {
   const location = error.instancePath.length > 0 ? error.instancePath : '/';
   const extra =
     error.keyword === 'additionalProperties' &&
@@ -69,7 +101,7 @@ const formatAjvError = (fileLabel: string, error: ErrorObject): string => {
   return `${fileLabel} ${location} ${error.message ?? 'is invalid'}${extra}`;
 };
 
-const formatAjvErrors = (
+export const formatAjvErrors = (
   fileLabel: string,
   errors: ErrorObject[] | null | undefined,
 ): string[] => {
@@ -115,7 +147,7 @@ export const validateProjectData = (
     return {valid: false, errors};
   }
 
-  const project = options.project as ProjectManifest;
+  const project = options.project as LegacyProjectManifest;
   const scenePlan = options.scenePlan as ScenePlan;
 
   if (project.slug !== options.folderSlug) {

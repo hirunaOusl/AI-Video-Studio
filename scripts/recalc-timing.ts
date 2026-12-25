@@ -9,7 +9,7 @@ import {
 import path from 'node:path';
 import {
   validateProjectData,
-  type ProjectManifest,
+  type LegacyProjectManifest,
   type ScenePlan,
 } from '../src/lib/validate';
 import {
@@ -136,7 +136,7 @@ const main = (): number => {
     return 1;
   }
 
-  const project = rawProject as ProjectManifest;
+  const project = rawProject as LegacyProjectManifest;
   const scenePlan = rawScenePlan as ScenePlan;
 
   // Step 2: deterministic timeline calculation.
@@ -149,7 +149,7 @@ const main = (): number => {
   const totalDurationInFrames = nextStartFrame;
 
   const nextScenePlan: ScenePlan = {...scenePlan, scenes: nextScenes};
-  const nextProject: ProjectManifest = {
+  const nextProject: LegacyProjectManifest = {
     ...project,
     durationInFrames: totalDurationInFrames,
   };
