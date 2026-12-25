@@ -5,7 +5,12 @@
   "description": "Reusable code-based AI video studio built with Remotion, React, TypeScript, and FFmpeg.",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "doctor": "tsx scripts/doctor.ts",
     "validate": "tsx scripts/validate-project.ts",
+    "timing": "tsx scripts/recalc-timing.ts",
+    "preview": "tsx scripts/preview.ts",
+    "render": "tsx scripts/render.ts",
+    "export": "tsx scripts/export-mp4.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
