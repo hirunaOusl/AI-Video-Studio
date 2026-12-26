@@ -2,8 +2,8 @@
 
 A reusable, code-based video production studio built with **Remotion**, **React**, **TypeScript**, and **FFmpeg**. The goal is a modular pipeline for AI-assisted script and scene planning, code-generated video scenes, preview, and MP4 export on a lightweight Windows 11 laptop.
 
-> **Current status: Phase 2A — Deterministic Workflow & Reproducible Rendering.**
-> The existing `demo-explainer` project (hand-authored scenes, `cinematic-dark` style, `explainer` template) is unchanged visually and can now be validated, previewed, rendered, and exported through repeatable CLI scripts. AI automation and reusable scene migration are not implemented yet.
+> **Current status: Phase 2B-4 — Multi-project integration and deterministic project registry.**
+> Projects can use either canonical `script.json` files or legacy `scene-plan.json` files, with optional project-local scenes. Node-side filesystem discovery validates projects, `npm run sync` deterministically generates `src/registry/projects.generated.ts`, and the browser-safe runtime registry resolves and registers every valid project in Remotion. The existing `demo-explainer` project (hand-authored scenes, `cinematic-dark` style, `explainer` template) remains visually unchanged. AI automation is not implemented yet.
 
 ## Stack
 
@@ -47,25 +47,30 @@ If PowerShell blocks `npm` with an execution-policy error for `npm.ps1`, use `np
 npm run doctor
 ```
 
-`doctor` checks Node, npm, installed project dependencies, `opencode.json`, API-key **presence only** (never the value), and FFmpeg/FFprobe versions and locations. It exits non-zero if a failure is found; missing API keys are a warning because Phase 2A does not call AI.
+`doctor` checks Node, npm, installed project dependencies, `opencode.json`, API-key **presence only** (never the value), and FFmpeg/FFprobe versions and locations. It exits non-zero if a failure is found; missing API keys are a warning because the current workflow does not call AI.
 
 ## Workflow Commands
 
 | Command | Purpose |
 |---|---|
 | `npm run doctor` | Environment and dependency health check |
-| `npm run validate -- [slug]` | Validate `project.json` + `scene-plan.json` against JSON Schemas and semantic rules (slug defaults to `demo-explainer`) |
-| `npm run timing -- [slug] [--check]` | Recalculate scene `startFrame` values from durations and sync `project.durationInFrames`; `--check` reports drift without writing |
+| `npm run sync` | Discover project folders, validate them, and deterministically regenerate `src/registry/projects.generated.ts` |
+| `npm run sync -- --check` | Fail if the generated registry is stale, any project is invalid, or no valid projects exist; never writes files |
+| `npm run sync -- --strict` | Strict validation during sync: fail if any project is invalid or no valid project exists |
+| `npm run sync -- --quiet` | Suppress successful status messages while retaining errors and invalid-project diagnostics |
+| `npm run validate -- [slug]` | Validate `project.json` plus canonical `script.json` or legacy `scene-plan.json` against JSON Schemas and semantic rules (slug defaults to `demo-explainer`) |
+| `npm run timing -- [slug] [--check]` | Recalculate legacy scene `startFrame` values from durations and sync `project.durationInFrames`; `--check` reports drift without writing |
 | `npm run preview -- [slug] [studio-flags]` | Validate, then launch Remotion Studio (extra flags such as `--no-open --port 3100` are forwarded) |
 | `npm run studio` | Launch Remotion Studio directly without validation |
 | `npm run render -- <slug>` | Validate, then render `out/renders/<slug>.mp4` with Remotion at concurrency 2 |
-| `npm run export -- <slug>` | Verify the rendered MP4 with FFprobe, then create `out/exports/<slug>.mp4` with `+faststart` |
+| `npm run export -- <slug>` / `npm run export-mp4 -- <slug>` | Verify the rendered MP4 with FFprobe, then create `out/exports/<slug>.mp4` with `+faststart` |
 | `npm run typecheck` | Strict TypeScript check covering `src/`, `projects/`, `scripts/`, `styles/`, `templates/`, and `remotion.config.ts` |
 
 Typical flow for a project:
 
 ```powershell
 npm run doctor
+npm run sync -- --check
 npm run timing -- demo-explainer --check
 npm run validate -- demo-explainer
 npm run preview -- demo-explainer
@@ -74,6 +79,16 @@ npm run export -- demo-explainer
 ```
 
 The composition is 1920×1080 at 30 fps, 810 frames (27 s). Rendering uses `out/renders/<slug>.mp4`; export writes `out/exports/<slug>.mp4`. Both folders are inside the gitignored `out/` directory.
+
+### Project synchronization and runtime registry
+
+- Project folders live under `projects/<slug>/`. Node-side discovery reads `project.json`, validates the referenced canonical `script.json` or legacy `scene-plan.json`, and optionally loads a project-local `scenes/index.ts` exporting `sceneRegistry`.
+- Invalid projects and duplicate `compositionId` collisions are reported and excluded from generated output. The browser runtime never imports discovery, validation, Ajv, or Node built-ins.
+- `npm run sync` deterministically sorts projects by slug, generates stable import identifiers, and writes `src/registry/projects.generated.ts` atomically. `--check` compares source without importing the generated module.
+- `src/registry/build-project-registry.ts` resolves both plan formats with the pure resolver, merges reusable scene components with local scenes, and builds `projectRegistry` from the generated static entries.
+- `src/Root.tsx` registers a Remotion composition for every valid generated project using its manifest composition settings and resolved timeline.
+
+After adding or changing a project folder, run `npm run sync` (then `npm run sync -- --check` in CI/verification) before previewing or rendering.
 
 ### Export behavior
 
@@ -86,19 +101,24 @@ The composition is 1920×1080 at 30 fps, 810 frames (27 s). Rendering uses `out/
 
 ```text
 AI-Video-Studio/
-├── contracts/                  # JSON Schemas for project.json and scene-plan.json
-├── projects/demo-explainer/    # Reference project (unchanged visual design)
-│   ├── project.json            # Manifest: template, style, composition settings, duration
-│   ├── brief.md                # Creative brief
-│   ├── script.md               # Timed script for the four scenes
-│   ├── scene-plan.json         # Scene data: order, timing, props, notes
-│   └── scenes/                 # Hand-authored scene components + scene registry
+├── contracts/                  # JSON Schemas for project manifests, scripts, scene plans, and scene props
+├── projects/
+│   └── demo-explainer/         # Reference project (unchanged visual design)
+│       ├── project.json        # Manifest: template, style, composition settings, duration, plan pointer
+│       ├── brief.md            # Creative brief
+│       ├── script.md           # Timed script for the four scenes
+│       ├── scene-plan.json     # Scene data: order, timing, props, notes
+│       └── scenes/             # Hand-authored scene components + local scene registry
 ├── scripts/
 │   ├── lib/
 │   │   ├── ffmpeg.ts           # FFmpeg/FFprobe resolution and verification
+│   │   ├── project-discovery.ts # Node-only filesystem discovery and local scene loading
+│   │   ├── project-files.ts    # Manifest-first plan loader and reusable scene catalog
+│   │   ├── project-registry-generator.ts # Deterministic generated-registry source
 │   │   ├── remotion-cli.ts     # Windows-safe Remotion CLI runner
 │   │   └── validate-project.ts # Shared project validation loader/report
 │   ├── doctor.ts               # Environment health check
+│   ├── sync-projects.ts        # Deterministic registry sync CLI
 │   ├── validate-project.ts     # Validation CLI
 │   ├── recalc-timing.ts        # Deterministic timeline repair
 │   ├── preview.ts              # Validate + Remotion Studio
@@ -106,13 +126,15 @@ AI-Video-Studio/
 │   └── export-mp4.ts           # FFprobe verify + FFmpeg compatibility export
 ├── src/
 │   ├── index.ts                # Remotion entry point
-│   ├── Root.tsx                # Registers DemoExplainer
-│   ├── compositions/           # ProjectComposition: plays scenes in order with transitions
+│   ├── Root.tsx                # Registers compositions for all generated projects
+│   ├── compositions/           # ProjectComposition: plays resolved scenes with transitions
 │   ├── components/
 │   │   ├── primitives/         # SceneShell, Eyebrow, SceneHeading, BodyCopy, AccentRule
-│   │   └── motion/             # Reveal, SceneTransition (Remotion-native)
-│   ├── lib/                    # theme.ts, animation.ts, validate.ts
-│   └── registry/               # styles.ts, templates.ts, projects.ts
+│   │   ├── motion/             # Reveal, SceneTransition (Remotion-native)
+│   │   └── scenes/             # Reusable scene component library
+│   ├── lib/                    # theme, animation, timing, project-manifest, resolve-plan, validation
+│   └── registry/               # styles.ts, templates.ts, scenes.ts, build-project-registry.ts,
+│                               # projects.generated.ts, projects.ts
 ├── styles/cinematic-dark/      # STYLE_BLUEPRINT.md + design tokens
 ├── templates/explainer/        # TEMPLATE.md + manifest (proof beat optional)
 ├── out/                        # Renders/exports (gitignored, generated at runtime)
@@ -127,20 +149,19 @@ AI-Video-Studio/
 - `cinematic-dark` design tokens consumed through a theme context by reusable primitives and motion components.
 - `explainer` template manifest with five slots; `proof` is optional for short formats and folded into the solution scene in the demo.
 - `demo-explainer` project with manifest, brief, timed script, scene plan, and four hand-authored scenes (150 + 210 + 300 + 150 = 810 frames).
-- `ProjectComposition` plays scenes in plan order with Remotion `<Sequence>` and a 12-frame fade transition.
-- Project/style/template/scene registries and strict JSON Schema + semantic validation.
-- Doctor, preview, render, export, timing recalculation, and validation CLI scripts.
+- Reusable scene component library with strict per-scene props schemas, plus canonical `script.json` validation and deterministic plan resolution alongside legacy `scene-plan.json` support.
+- Node-only filesystem project discovery, local scene loading, deterministic registry generation, and `npm run sync` with `--check`, `--strict`, and `--quiet`.
+- Browser-safe runtime registry built from generated static entries; `ProjectComposition` plays resolved scenes in order with Remotion `<Sequence>` and a 12-frame fade transition, and `Root` registers every generated project.
+- Doctor, sync, preview, render, export, timing recalculation, and validation CLI scripts.
 
 ## Not Yet Implemented
 
-- AI automation (`.opencode/` agents/commands/skills, `AGENTS.md`, script schema/generation).
-- Reusable scene component library and per-scene prop validation.
-- Multi-project generated registry (currently `demo-explainer` is the only registered project).
+- AI automation and AI-assisted script/scene generation (agents/commands/skills).
 - Audio, external fonts, and `public/` asset folders.
 - Additional styles or templates.
 
 ## Notes
 
-- `opencode.json` is local OpenCode tooling configuration and is left untouched by Phase 2A.
+- `opencode.json` is local OpenCode tooling configuration and is left untouched.
 - `TOKENROUTER_API_KEY` is read from the environment only by OpenCode; scripts check presence as a boolean and never print secrets.
 - No GitHub remote operations are performed by the scripts.
