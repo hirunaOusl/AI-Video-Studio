@@ -17,10 +17,8 @@ import {
   loadReusableSceneCatalog,
   resolveProjectRelativePath,
 } from '../scripts/lib/project-files';
-import {
-  validateProjectDirectory,
-  validateRegisteredProject,
-} from '../scripts/lib/validate-project';
+import {validateRegisteredProject} from '../scripts/lib/project-discovery';
+import {validateProjectDirectory} from '../scripts/lib/validate-project';
 import {
   REUSABLE_SCENE_IDS,
   reusableSceneRegistry,
@@ -277,8 +275,8 @@ test('legacy temp project keeps working through the legacy scenePlan path', (t) 
   }
 });
 
-test('registered DemoExplainer still validates with unchanged legacy result fields', () => {
-  const result = validateRegisteredProject('demo-explainer', repoRoot);
+test('registered DemoExplainer still validates with unchanged legacy result fields', async () => {
+  const result = await validateRegisteredProject('demo-explainer', repoRoot);
   assert.equal(result.valid, true);
   if (!result.valid || result.planKind !== 'scenePlan') {
     assert.fail('expected demo-explainer to validate as a legacy project');
@@ -290,7 +288,7 @@ test('registered DemoExplainer still validates with unchanged legacy result fiel
   assert.equal(result.totalDurationInFrames, 810);
   assert.equal(result.durationSeconds, 27);
 
-  const unknown = validateRegisteredProject('no-such-project', repoRoot);
+  const unknown = await validateRegisteredProject('no-such-project', repoRoot);
   assert.equal(unknown.valid, false);
   if (!unknown.valid) {
     assert.match(unknown.errors.join('\n'), /Unknown project "no-such-project"/);

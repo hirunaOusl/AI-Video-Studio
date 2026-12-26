@@ -1,21 +1,13 @@
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {
-  validateProjectData,
-  type CanonicalProjectManifest,
-  type LegacyProjectManifest,
-  type ScenePlan,
-} from '../../src/lib/validate';
-import {
-  validateScriptProjectData,
-  type ResolvedScenePlan,
-  type ScriptPlan,
-} from '../../src/lib/validate-script';
-import {
-  getProjectEntry,
-  isProjectSlug,
-  projectRegistry,
-} from '../../src/registry/projects';
+import {validateProjectData} from '../../src/lib/validate';
+import type {
+  CanonicalProjectManifest,
+  LegacyProjectManifest,
+  ScenePlan,
+} from '../../src/lib/project-manifest';
+import {validateScriptProjectData} from '../../src/lib/validate-script';
+import type {ResolvedScenePlan, ScriptPlan} from '../../src/lib/resolve-plan';
 import {
   loadProjectPlanSource,
   loadReusableSceneCatalog,
@@ -186,39 +178,6 @@ export const validateProjectDirectory = (
     totalDurationInFrames: result.totalDurationInFrames,
     durationSeconds: result.durationSeconds,
   };
-};
-
-/**
- * Loads project.json and its referenced plan for a registered project, then
- * validates it. Registry membership and local scene component IDs are supplied
- * explicitly from the project registry.
- */
-export const validateRegisteredProject = (
-  slug: string,
-  rootDir = process.cwd(),
-): ProjectValidationOutcome => {
-  if (!isProjectSlug(slug)) {
-    const available = Object.keys(projectRegistry).join(', ');
-    return {
-      valid: false,
-      errors: [`Unknown project "${slug}". Registered projects: ${available}`],
-    };
-  }
-
-  try {
-    const sceneEntry = getProjectEntry(slug);
-    return validateProjectDirectory({
-      rootDir,
-      folderSlug: slug,
-      localSceneComponentIds: Object.keys(sceneEntry.scenes),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      valid: false,
-      errors: [`Failed to load project data for "${slug}": ${message}`],
-    };
-  }
 };
 
 /** Prints a validation report in the CLI format used by all workflow scripts. */

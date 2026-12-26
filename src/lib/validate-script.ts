@@ -2,58 +2,26 @@ import Ajv, {type ErrorObject, type ValidateFunction} from 'ajv';
 import {isStyleId} from '../registry/styles';
 import {getTemplateEntry, isTemplateId} from '../registry/templates';
 import {buildTimeline} from './timing';
+import {formatAjvErrors} from './validate';
 import {
-  formatAjvErrors,
   isCanonicalProjectManifest,
   type CanonicalProjectManifest,
   type ProjectManifest,
-} from './validate';
+} from './project-manifest';
+import {
+  resolveScriptToScenePlan,
+  type ResolvedScenePlan,
+  type ScriptPlan,
+  type ScriptScene,
+} from './resolve-plan';
 
-export type ScriptScene = {
-  id: string;
-  component: string;
-  slot: string;
-  title: string;
-  durationInFrames: number;
-  props: Record<string, unknown>;
-  notes?: string;
-};
-
-export type ScriptPlan = {
-  projectSlug: string;
-  title: string;
-  template: string;
-  style: string;
-  scenes: ScriptScene[];
-};
-
-export type ResolvedScene = {
-  id: string;
-  component: string;
-  slot: string;
-  title: string;
-  startFrame: number;
-  durationInFrames: number;
-  props: Record<string, unknown>;
-  notes?: string;
-};
-
-/**
- * Validated, deterministic, render-ready data plan for a canonical script.
- * Phase 2B-3 produces this data only; canonical rendering integration is
- * intentionally deferred to a later phase.
- */
-export type ResolvedScenePlan = {
-  source: 'script';
-  projectSlug: string;
-  title: string;
-  template: string;
-  style: string;
-  fps: number;
-  scenes: readonly ResolvedScene[];
-  totalDurationInFrames: number;
-  durationSeconds: number;
-};
+export {resolveScriptToScenePlan};
+export type {
+  ResolvedScene,
+  ResolvedScenePlan,
+  ScriptPlan,
+  ScriptScene,
+} from './resolve-plan';
 
 export type ValidateScriptProjectOptions = {
   /** Name of the folder under projects/ that contains the project files. */
@@ -149,43 +117,6 @@ const formatPropsError = (
 ): string => {
   const location = `/scenes/${sceneIndex}/props${error.instancePath}`;
   return `script.json ${location}: ${error.message ?? 'is invalid'}${additionalPropertyHint(error)} (${formatSceneContext(sceneIndex, scene)})`;
-};
-
-/**
- * Pure deterministic resolution of a schema-valid canonical script into a
- * render-ready data plan. Throws if durations or fps are invalid.
- */
-export const resolveScriptToScenePlan = (
-  script: ScriptPlan,
-  fps: number,
-): ResolvedScenePlan => {
-  const timeline = buildTimeline(script.scenes, fps);
-
-  const scenes: ResolvedScene[] = timeline.scenes.map((scene) => {
-    const resolved: ResolvedScene = {
-      id: scene.id,
-      component: scene.component,
-      slot: scene.slot,
-      title: scene.title,
-      startFrame: scene.startFrame,
-      durationInFrames: scene.durationInFrames,
-      props: scene.props,
-      ...(scene.notes !== undefined ? {notes: scene.notes} : {}),
-    };
-    return resolved;
-  });
-
-  return {
-    source: 'script',
-    projectSlug: script.projectSlug,
-    title: script.title,
-    template: script.template,
-    style: script.style,
-    fps,
-    scenes,
-    totalDurationInFrames: timeline.totalDurationInFrames,
-    durationSeconds: timeline.durationSeconds,
-  };
 };
 
 /**

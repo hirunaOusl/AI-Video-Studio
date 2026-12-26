@@ -1,20 +1,21 @@
 import Ajv from 'ajv';
 import {readFileSync, realpathSync, statSync} from 'node:fs';
 import path from 'node:path';
+import {formatAjvError} from '../../src/lib/validate';
 import {
-  formatAjvError,
   isCanonicalProjectManifest,
   isLegacyProjectManifest,
   type CanonicalProjectManifest,
   type LegacyProjectManifest,
   type ProjectManifest,
-} from '../../src/lib/validate';
+  type ProjectPlanKind,
+} from '../../src/lib/project-manifest';
 import {
   REUSABLE_SCENE_IDS,
   reusableSceneRegistry,
 } from '../../src/registry/scenes';
 
-export type ProjectPlanKind = 'script' | 'scenePlan';
+export type {ProjectPlanKind};
 
 export type LoadedProjectSource = {
   project: unknown;

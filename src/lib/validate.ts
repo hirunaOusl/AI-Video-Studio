@@ -2,67 +2,24 @@ import Ajv, {type ErrorObject} from 'ajv';
 import type {ExplainerSlotId} from '../../templates/explainer/manifest';
 import {isStyleId} from '../registry/styles';
 import {getTemplateEntry, isTemplateId} from '../registry/templates';
+import type {
+  LegacyProjectManifest,
+  ScenePlan,
+} from './project-manifest';
 
-export type ProjectManifestBase = {
-  slug: string;
-  title: string;
-  description?: string;
-  template: string;
-  style: string;
-  compositionId: string;
-  fps: number;
-  width: number;
-  height: number;
-  aspectRatio: string;
-  durationInFrames: number;
-};
-
-/** Legacy project manifest that points to scene-plan.json. */
-export type LegacyProjectManifest = ProjectManifestBase & {
-  scenePlan: string;
-};
-
-/** Canonical project manifest that points to script.json. */
-export type CanonicalProjectManifest = ProjectManifestBase & {
-  script: string;
-};
-
-/**
- * Schema-valid project manifests have exactly one plan pointer (enforced by
- * project.schema.json oneOf). Use the type guards below to narrow safely.
- */
-export type ProjectManifest =
-  | LegacyProjectManifest
-  | CanonicalProjectManifest;
-
-export const isLegacyProjectManifest = (
-  project: ProjectManifest,
-): project is LegacyProjectManifest => {
-  return 'scenePlan' in project;
-};
-
-export const isCanonicalProjectManifest = (
-  project: ProjectManifest,
-): project is CanonicalProjectManifest => {
-  return 'script' in project;
-};
-
-export type ScenePlanEntry = {
-  id: string;
-  slot: ExplainerSlotId;
-  title: string;
-  startFrame: number;
-  durationInFrames: number;
-  props: Record<string, unknown>;
-  notes?: string;
-};
-
-export type ScenePlan = {
-  projectSlug: string;
-  template: string;
-  style: string;
-  scenes: ScenePlanEntry[];
-};
+export {
+  isLegacyProjectManifest,
+  isCanonicalProjectManifest,
+} from './project-manifest';
+export type {
+  ProjectPlanKind,
+  ProjectManifestBase,
+  LegacyProjectManifest,
+  CanonicalProjectManifest,
+  ProjectManifest,
+  ScenePlanEntry,
+  ScenePlan,
+} from './project-manifest';
 
 export type ValidateProjectOptions = {
   /** Name of the folder under projects/ that contains the project files. */
