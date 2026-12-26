@@ -9,24 +9,24 @@ export type ProjectCompositionProps = {
 };
 
 /**
- * Plays a registered project's scenes in scene-plan order.
+ * Plays a registered project's resolved scenes in order.
  * Each scene runs inside its own Remotion <Sequence>, with a fade transition
  * provided by the motion/SceneTransition component.
  */
 export const ProjectComposition: FC<ProjectCompositionProps> = ({projectSlug}) => {
   const project = getProjectEntry(projectSlug);
-  const {manifest, scenePlan, scenes} = project;
+  const {manifest, resolvedPlan, components} = project;
   const theme = resolveTheme(manifest.style);
 
   return (
     <ThemeContext.Provider value={theme}>
       <AbsoluteFill style={{backgroundColor: theme.colors.background}}>
-        {scenePlan.scenes.map((scene, index) => {
-          const SceneComponent = scenes[scene.id];
+        {resolvedPlan.scenes.map((scene, index) => {
+          const SceneComponent = components[scene.component];
 
           if (!SceneComponent) {
             throw new Error(
-              `Project "${projectSlug}" has no scene component registered for "${scene.id}".`,
+              `Project "${projectSlug}" has no scene component registered for "${scene.component}".`,
             );
           }
 

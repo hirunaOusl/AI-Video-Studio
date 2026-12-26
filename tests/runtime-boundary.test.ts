@@ -592,6 +592,13 @@ test('browser runtime entry traces only browser-safe runtime imports', () => {
     'src/Root.tsx',
     'src/compositions/ProjectComposition.tsx',
     'src/registry/projects.ts',
+    'src/registry/build-project-registry.ts',
+    'src/registry/projects.generated.ts',
+    'src/registry/scenes.ts',
+    'src/registry/styles.ts',
+    'src/registry/templates.ts',
+    'src/lib/resolve-plan.ts',
+    'src/lib/timing.ts',
     'src/lib/theme.ts',
     'src/lib/animation.ts',
   ]) {
@@ -604,13 +611,21 @@ test('browser runtime entry traces only browser-safe runtime imports', () => {
   for (const forbidden of [
     'src/lib/validate.ts',
     'src/lib/validate-script.ts',
+    'scripts/lib/project-discovery.ts',
+    'scripts/lib/project-registry-generator.ts',
+    'scripts/sync-projects.ts',
   ]) {
     assert.equal(
       relativeFiles.includes(forbidden),
       false,
-      `validation module must not be reachable at runtime: ${forbidden}`,
+      `module must not be reachable at runtime: ${forbidden}`,
     );
   }
+  assert.equal(
+    relativeFiles.some((file) => file.includes('project-discovery')),
+    false,
+    'runtime must not depend on filesystem discovery',
+  );
   assert.equal(
     relativeFiles.some((file) => file.startsWith('scripts/')),
     false,

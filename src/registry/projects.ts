@@ -1,37 +1,21 @@
-import demoExplainerScenePlan from '../../projects/demo-explainer/scene-plan.json';
-import demoExplainerProject from '../../projects/demo-explainer/project.json';
 import {
-  sceneRegistry,
-  type SceneComponent,
-} from '../../projects/demo-explainer/scenes';
-import type {ProjectManifest, ScenePlan} from '../lib/validate';
-import {getStyleEntry, type StyleEntry} from './styles';
-import {getTemplateEntry, type TemplateEntry} from './templates';
+  buildProjectRegistry,
+  type RegisteredProject,
+} from './build-project-registry';
+import {generatedProjects} from './projects.generated';
 
-export type RegisteredProject = {
-  manifest: ProjectManifest;
-  scenePlan: ScenePlan;
-  scenes: Record<string, SceneComponent>;
-  template: TemplateEntry;
-  style: StyleEntry;
-};
-
-const demoExplainerManifest = demoExplainerProject as unknown as ProjectManifest;
-const demoExplainerPlan = demoExplainerScenePlan as unknown as ScenePlan;
+export type {
+  RegisteredCanonicalProject,
+  RegisteredLegacyProject,
+  RegisteredProject,
+} from './build-project-registry';
 
 /**
- * Project registry. Each entry binds a project manifest, its scene plan,
- * the scene components that render it, and the selected template and style.
+ * Project registry built from the generated static project entries. Plan
+ * resolution is pure and browser-safe; no filesystem discovery or Node APIs
+ * are involved at runtime.
  */
-export const projectRegistry = {
-  'demo-explainer': {
-    manifest: demoExplainerManifest,
-    scenePlan: demoExplainerPlan,
-    scenes: sceneRegistry,
-    template: getTemplateEntry(demoExplainerManifest.template),
-    style: getStyleEntry(demoExplainerManifest.style),
-  },
-} as const satisfies Record<string, RegisteredProject>;
+export const projectRegistry = buildProjectRegistry(generatedProjects);
 
 export type ProjectSlug = keyof typeof projectRegistry;
 
@@ -47,22 +31,38 @@ export const getProjectEntry = (slug: string): RegisteredProject => {
   return projectRegistry[slug];
 };
 
-/**
- * Single source of truth for composition length: the sum of scene durations.
- * Throws if the manifest disagrees, so the timeline cannot silently drift.
- */
-export const getProjectDurationInFrames = (slug: ProjectSlug): number => {
-  const {manifest, scenePlan} = projectRegistry[slug];
-  const total = scenePlan.scenes.reduce(
-    (sum, scene) => sum + scene.durationInFrames,
-    0,
+export const getProjectEntryByCompositionId = (
+  compositionId: string,
+): RegisteredProject => {
+  const entries = Object.values(projectRegistry);
+  const project = entries.find(
+    (entry) => entry.manifest.compositionId === compositionId,
   );
 
-  if (total !== manifest.durationInFrames) {
+  if (!project) {
+    const available = entries
+      .map((entry) => entry.manifest.compositionId)
+      .join(', ');
     throw new Error(
-      `Project "${slug}" duration mismatch: scene durations total ${total} frames, but project.json declares ${manifest.durationInFrames}.`,
+      `Unknown composition ID "${compositionId}". Registered compositions: ${available}`,
     );
   }
 
-  return total;
+  return project;
+};
+
+/**
+ * Single source of truth for composition length: the resolved timeline total.
+ * Throws if the manifest disagrees, so the timeline cannot silently drift.
+ */
+export const getProjectDurationInFrames = (slug: ProjectSlug): number => {
+  const {manifest, resolvedPlan} = getProjectEntry(slug);
+
+  if (resolvedPlan.totalDurationInFrames !== manifest.durationInFrames) {
+    throw new Error(
+      `Project "${slug}" duration mismatch: resolved scene durations total ${resolvedPlan.totalDurationInFrames} frames, but project.json declares ${manifest.durationInFrames}.`,
+    );
+  }
+
+  return resolvedPlan.totalDurationInFrames;
 };
