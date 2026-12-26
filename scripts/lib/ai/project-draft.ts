@@ -105,6 +105,11 @@ export type ProjectDraftHashes = {
   readonly scriptJson: string;
 };
 
+export type ProjectDraftIntegrity = {
+  readonly hashes: ProjectDraftHashes;
+  readonly draftId: string;
+};
+
 export type ProjectDraft = {
   readonly metadata: ProjectDraftMetadata;
   readonly project: CanonicalProjectManifest;
@@ -188,6 +193,20 @@ const validateSlug = (
     );
   }
   return slug;
+};
+
+/**
+ * Validates a project draft slug with the same contract-derived pattern,
+ * reserved-name, and unsafe-path rules used by buildProjectDraft.
+ */
+export const validateProjectDraftSlug = (
+  slug: unknown,
+  projectSchema: Readonly<Record<string, unknown>>,
+): string => {
+  if (!isPlainObject(projectSchema)) {
+    throw new Error('Project schema must be a plain object.');
+  }
+  return validateSlug(slug, getContractPattern(projectSchema, 'slug'));
 };
 
 const deriveCompositionId = (
@@ -312,6 +331,26 @@ const buildDraftId = (
 };
 
 /**
+ * Computes the deterministic SHA-256 file hashes and draftId for canonical
+ * project/script JSON strings.
+ */
+export const computeProjectDraftIntegrity = (
+  slug: string,
+  projectJson: string,
+  scriptJson: string,
+): ProjectDraftIntegrity => {
+  const projectJsonHash = sha256Hex(projectJson);
+  const scriptJsonHash = sha256Hex(scriptJson);
+  return {
+    hashes: {
+      projectJson: projectJsonHash,
+      scriptJson: scriptJsonHash,
+    },
+    draftId: buildDraftId(slug, projectJsonHash, scriptJsonHash),
+  };
+};
+
+/**
  * Pure deterministic draft builder. It validates metadata and the canonical
  * script through the existing validation pipeline using the supplied scene
  * catalog context, and never performs filesystem discovery or writes.
@@ -344,14 +383,14 @@ export const buildProjectDraft = (
     );
   }
 
-  const slugPattern = getContractPattern(options.context.projectSchema, 'slug');
+  const projectSchema = options.context.projectSchema;
   const compositionIdPattern = getContractPattern(
-    options.context.projectSchema,
+    projectSchema,
     'compositionId',
   );
 
   const metadata = options.metadata;
-  const slug = validateSlug(metadata.slug, slugPattern);
+  const slug = validateProjectDraftSlug(metadata.slug, projectSchema);
 
   const scriptData = canonicalizeJsonValue(
     generation.script,
@@ -439,9 +478,10 @@ export const buildProjectDraft = (
 
   const projectJson = serializeCanonicalDraftJson(project);
   const scriptJson = serializeCanonicalDraftJson(script);
-  const projectJsonHash = sha256Hex(projectJson);
-  const scriptJsonHash = sha256Hex(scriptJson);
-  const draftId = buildDraftId(slug, projectJsonHash, scriptJsonHash);
+  const integrity = computeProjectDraftIntegrity(slug, projectJson, scriptJson);
+  const projectJsonHash = integrity.hashes.projectJson;
+  const scriptJsonHash = integrity.hashes.scriptJson;
+  const draftId = integrity.draftId;
 
   const draftMetadata: ProjectDraftMetadata = {
     schemaVersion: PROJECT_DRAFT_SCHEMA_VERSION,
