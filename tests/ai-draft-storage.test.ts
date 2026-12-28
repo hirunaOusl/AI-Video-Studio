@@ -1659,8 +1659,35 @@ test('inspect CLI prints concise diagnostics and returns proper exit codes', (t)
   assert.match(joinedOut, /Draft inspection passed for "studio-intro"/);
   assert.match(joinedOut, /out\/drafts\/studio-intro/);
   assert.match(joinedOut, new RegExp(draft.draftId));
+  assert.match(joinedOut, /title: Reusable Scenes, Repeatable Videos/);
+  assert.match(joinedOut, /template: explainer/);
+  assert.match(joinedOut, /style: cinematic-dark/);
+  assert.match(joinedOut, /compositionId: StudioIntro/);
   assert.match(joinedOut, /4 scenes, 720 frames, 24\.0s at 30 fps/);
-  assert.equal(joinedOut.includes('Reusable Scenes, Repeatable Videos'), false);
+  assert.equal(
+    joinedOut.includes(
+      '- hook | component=hook | slot=hook | title=Hook | durationInFrames=150',
+    ),
+    true,
+  );
+  assert.equal(
+    joinedOut.includes(
+      '- problem-stats | component=statistics | slot=problem | title=Problem | durationInFrames=180',
+    ),
+    true,
+  );
+  assert.equal(
+    joinedOut.includes(
+      '- solution-comparison | component=comparison | slot=solution | title=Solution | durationInFrames=240',
+    ),
+    true,
+  );
+  assert.equal(
+    joinedOut.includes(
+      '- cta | component=cta | slot=cta | title=Call to Action | durationInFrames=150',
+    ),
+    true,
+  );
   assert.equal(joinedOut.includes('"projectSlug"'), false);
   assert.deepEqual(stderr, []);
 

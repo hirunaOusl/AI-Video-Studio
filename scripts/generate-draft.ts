@@ -341,7 +341,7 @@ export const runGenerateDraftCli = async (
   print(`  - draftId: ${safeDraftId}`);
   print(`  - directory: ${sanitizeCliText(saved.relativeDirectory)}`);
   print('  - files: draft.json, project.json, script.json');
-  print('Next steps:');
+  print('Next steps (explicit approval is required before apply):');
   print(`  - npm run inspect-draft -- ${safeSlug}`);
   print(
     `  - npm run approve-draft -- ${safeSlug} --draft-id ${safeDraftId}`,
@@ -349,6 +349,10 @@ export const runGenerateDraftCli = async (
   print(
     `  - npm run apply-draft -- ${safeSlug} --draft-id ${safeDraftId} --check`,
   );
+  print(`  - npm run apply-draft -- ${safeSlug} --draft-id ${safeDraftId}`);
+  print(`  - npm run validate -- ${safeSlug}`);
+  print(`  - npm run preview -- ${safeSlug}`);
+  print(`  - npm run render -- ${safeSlug}`);
   return 0;
 };
 

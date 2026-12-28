@@ -17,7 +17,12 @@ import type {AiChatCompletionRequest} from '../scripts/lib/ai/ai-client';
 import {inspectDraft} from '../scripts/lib/ai/draft-storage';
 import {AiIntegrationError} from '../scripts/lib/ai/errors';
 import type {ScriptGenerationClient} from '../scripts/lib/ai/script-generation';
+import {validateRegisteredProject} from '../scripts/lib/project-discovery';
+import {runApplyDraftCli} from '../scripts/apply-draft';
+import {runApproveDraftCli} from '../scripts/approve-draft';
 import {runGenerateDraftCli} from '../scripts/generate-draft';
+import {runInspectDraftCli} from '../scripts/inspect-draft';
+import {syncProjectsRegistry} from '../scripts/sync-projects';
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -251,17 +256,43 @@ test('generate-draft creates a validated draft without approving or applying it'
   assert.equal(result.output.includes('Draft generated for "studio-intro"'), true);
   assert.equal(result.output.includes(inspection.draftId), true);
   assert.equal(result.output.includes('directory: out/drafts/studio-intro'), true);
-  assert.equal(result.output.includes('npm run inspect-draft -- studio-intro'), true);
   assert.equal(
-    result.output.includes(
-      `npm run approve-draft -- studio-intro --draft-id ${inspection.draftId}`,
+    result.output.includes('explicit approval is required before apply'),
+    true,
+  );
+  const outputLines = result.output.split('\n');
+  assert.equal(
+    outputLines.includes('  - npm run inspect-draft -- studio-intro'),
+    true,
+  );
+  assert.equal(
+    outputLines.includes(
+      `  - npm run approve-draft -- studio-intro --draft-id ${inspection.draftId}`,
     ),
     true,
   );
   assert.equal(
-    result.output.includes(
-      `npm run apply-draft -- studio-intro --draft-id ${inspection.draftId} --check`,
+    outputLines.includes(
+      `  - npm run apply-draft -- studio-intro --draft-id ${inspection.draftId} --check`,
     ),
+    true,
+  );
+  assert.equal(
+    outputLines.includes(
+      `  - npm run apply-draft -- studio-intro --draft-id ${inspection.draftId}`,
+    ),
+    true,
+  );
+  assert.equal(
+    outputLines.includes('  - npm run validate -- studio-intro'),
+    true,
+  );
+  assert.equal(
+    outputLines.includes('  - npm run preview -- studio-intro'),
+    true,
+  );
+  assert.equal(
+    outputLines.includes('  - npm run render -- studio-intro'),
     true,
   );
   assert.equal(result.output.includes(briefSentinel), false);
@@ -533,4 +564,158 @@ test('generate-draft sanitizes configuration and client diagnostics', async (t) 
     existsSync(path.join(tempRoot, 'out', 'drafts', SLUG)),
     false,
   );
+});
+
+test('generate-draft end-to-end workflow reaches validated applied project', async (t) => {
+  const tempRoot = createTempRoot(t);
+  writeExistingProject(
+    tempRoot,
+    'existing-project',
+    'Existing Project',
+    'ExistingProject',
+  );
+  const initialSync = await syncProjectsRegistry({
+    rootDir: tempRoot,
+    quiet: true,
+  });
+  assert.equal(initialSync.exitCode, 0);
+
+  const registryPath = path.join(
+    tempRoot,
+    'src',
+    'registry',
+    'projects.generated.ts',
+  );
+  const existingProjectPath = path.join(
+    tempRoot,
+    'projects',
+    'existing-project',
+    'project.json',
+  );
+  const registryBefore = readFileSync(registryPath, 'utf8');
+  const existingProjectBefore = readFileSync(existingProjectPath, 'utf8');
+  const briefPath = writeBrief(tempRoot);
+  const {client, requests} = createMockClient([
+    JSON.stringify(createValidScript(SLUG, TITLE)),
+  ]);
+
+  const generated = await runCli(tempRoot, createArgs(briefPath), client);
+  assert.equal(generated.exit, 0);
+  assert.equal(requests.length, 1);
+  const draftDirectory = path.join(tempRoot, 'out', 'drafts', SLUG);
+  assert.deepEqual(readdirSync(draftDirectory).sort(), [
+    'draft.json',
+    'project.json',
+    'script.json',
+  ]);
+  assert.equal(existsSync(path.join(tempRoot, 'projects', SLUG)), false);
+  assert.equal(
+    existsSync(path.join(tempRoot, 'out', 'draft-approvals', `${SLUG}.json`)),
+    false,
+  );
+  assert.equal(existsSync(path.join(tempRoot, 'out', 'draft-apply.lock')), false);
+  assert.equal(existsSync(path.join(tempRoot, 'out', 'draft-apply')), false);
+  assert.equal(readFileSync(registryPath, 'utf8'), registryBefore);
+
+  const inspection = inspectDraft(tempRoot, SLUG);
+  assert.equal(inspection.valid, true);
+  if (!inspection.valid) {
+    return;
+  }
+  const draftId = inspection.draftId;
+  assert.equal(generated.output.includes(draftId), true);
+
+  const inspectOut: string[] = [];
+  const inspectErr: string[] = [];
+  assert.equal(
+    runInspectDraftCli([SLUG], {
+      rootDir: tempRoot,
+      print: (message) => inspectOut.push(message),
+      printError: (message) => inspectErr.push(message),
+    }),
+    0,
+  );
+  assert.deepEqual(inspectErr, []);
+  const inspectOutput = inspectOut.join('\n');
+  assert.equal(inspectOutput.includes(draftId), true);
+  assert.match(inspectOutput, /title: Reusable Scenes, Repeatable Videos/);
+  assert.match(inspectOutput, /component=hook/);
+
+  const approveOut: string[] = [];
+  const approveErr: string[] = [];
+  assert.equal(
+    runApproveDraftCli([SLUG, '--draft-id', draftId], {
+      rootDir: tempRoot,
+      print: (message) => approveOut.push(message),
+      printError: (message) => approveErr.push(message),
+    }),
+    0,
+  );
+  assert.deepEqual(approveErr, []);
+  assert.match(approveOut.join('\n'), /Draft approval recorded/);
+
+  const checkOut: string[] = [];
+  const checkErr: string[] = [];
+  assert.equal(
+    await runApplyDraftCli([SLUG, '--draft-id', draftId, '--check'], {
+      rootDir: tempRoot,
+      print: (message) => checkOut.push(message),
+      printError: (message) => checkErr.push(message),
+    }),
+    0,
+  );
+  assert.deepEqual(checkErr, []);
+  assert.match(checkOut.join('\n'), /Apply check passed/);
+
+  const applyOut: string[] = [];
+  const applyErr: string[] = [];
+  assert.equal(
+    await runApplyDraftCli([SLUG, '--draft-id', draftId], {
+      rootDir: tempRoot,
+      print: (message) => applyOut.push(message),
+      printError: (message) => applyErr.push(message),
+    }),
+    0,
+  );
+  assert.deepEqual(applyErr, []);
+  assert.match(applyOut.join('\n'), /Draft applied/);
+
+  assert.deepEqual(
+    readdirSync(path.join(tempRoot, 'projects', SLUG)).sort(),
+    ['project.json', 'script.json'],
+  );
+  assert.equal(
+    existsSync(path.join(tempRoot, 'out', 'draft-approvals', `${SLUG}.json`)),
+    false,
+  );
+  assert.equal(existsSync(path.join(tempRoot, 'out', 'draft-apply.lock')), false);
+  const applyStateDirectory = path.join(tempRoot, 'out', 'draft-apply');
+  if (existsSync(applyStateDirectory)) {
+    assert.deepEqual(readdirSync(applyStateDirectory), []);
+  }
+  assert.deepEqual(
+    readdirSync(path.join(tempRoot, 'projects')).filter((name) =>
+      name.startsWith('.apply-'),
+    ),
+    [],
+  );
+
+  const validation = await validateRegisteredProject(SLUG, tempRoot);
+  assert.equal(validation.valid, true);
+  if (validation.valid) {
+    assert.equal(validation.planKind, 'script');
+  }
+  const registryAfter = readFileSync(registryPath, 'utf8');
+  assert.notEqual(registryAfter, registryBefore);
+  assert.match(registryAfter, /'existing-project'/);
+  assert.match(registryAfter, new RegExp(`'${SLUG}'`));
+  assert.equal(readFileSync(existingProjectPath, 'utf8'), existingProjectBefore);
+
+  const syncCheck = await syncProjectsRegistry({
+    rootDir: tempRoot,
+    quiet: true,
+    check: true,
+  });
+  assert.equal(syncCheck.exitCode, 0);
+  assert.equal(syncCheck.stale, false);
 });

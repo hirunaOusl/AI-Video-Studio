@@ -58,11 +58,23 @@ export const runInspectDraftCli = (
   print(`Draft inspection passed for "${sanitizeCliText(result.slug)}".`);
   print(`  - directory: ${sanitizeCliText(result.relativeDirectory)}`);
   print(`  - draftId: ${sanitizeCliText(result.draftId)}`);
+  print(`  - title: ${sanitizeCliText(result.draft.metadata.title)}`);
+  print(`  - template: ${sanitizeCliText(result.draft.metadata.template)}`);
+  print(`  - style: ${sanitizeCliText(result.draft.metadata.style)}`);
+  print(
+    `  - compositionId: ${sanitizeCliText(result.draft.metadata.compositionId)}`,
+  );
   print('  - hashes verified for project.json and script.json');
   print('  - project.json, script.json, and draft.json validated');
   print(
     `  - ${result.validation.sceneCount} scenes, ${result.validation.totalDurationInFrames} frames, ${result.validation.durationSeconds.toFixed(1)}s at ${result.draft.metadata.fps} fps`,
   );
+  print('  - scenes:');
+  for (const scene of result.draft.script.scenes) {
+    print(
+      `    - ${sanitizeCliText(scene.id)} | component=${sanitizeCliText(scene.component)} | slot=${sanitizeCliText(scene.slot)} | title=${sanitizeCliText(scene.title)} | durationInFrames=${scene.durationInFrames}`,
+    );
+  }
   return 0;
 };
 

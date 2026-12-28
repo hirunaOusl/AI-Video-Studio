@@ -64,7 +64,7 @@ npm run doctor
 | `npm run inspect-draft -- <slug>` | Read-only inspection of a stored draft's canonical files, hashes, and `draftId` |
 | `npm run approve-draft -- <slug> --draft-id <draftId>` | Record explicit approval for the inspected draft under `out/draft-approvals/<slug>.json` |
 | `npm run apply-draft -- <slug> --draft-id <draftId> [--check]` | Verify approval and safely apply the draft into `projects/<slug>` and the generated registry; `--check` is read-only |
-| `npm run preview -- [slug] [studio-flags]` | Validate, then launch Remotion Studio (extra flags such as `--no-open --port 3100` are forwarded) |
+| `npm run preview -- [slug] [studio-flags]` | Validate, then launch Remotion Studio with all generated projects registered (select the desired composition in Studio; extra flags such as `--no-open --port 3100` are forwarded) |
 | `npm run studio` | Launch Remotion Studio directly without validation |
 | `npm run render -- <slug>` | Validate, then render `out/renders/<slug>.mp4` with Remotion at concurrency 2 |
 | `npm run export -- <slug>` / `npm run export-mp4 -- <slug>` | Verify the rendered MP4 with FFprobe, then create `out/exports/<slug>.mp4` with `+faststart` |
@@ -96,6 +96,8 @@ The AI workflow is explicit and fail-closed:
 
    The command defaults to template `explainer` and style `cinematic-dark`; `--template` and `--style` can be supplied explicitly and are validated against the registries. The brief is read-only input. Generation uses the existing bounded request → parse → validate → repair pipeline, builds canonical `project.json`, `script.json`, and `draft.json` files via `buildProjectDraft`, and saves them exclusively under `out/drafts/<slug>`. It prints the `draftId`, relative draft directory, and next commands. It never approves or applies a draft automatically.
 
+   Generation refuses to overwrite an existing draft. If you need to regenerate the same slug, manually remove `out/drafts/<slug>` first (and any matching approval in `out/draft-approvals/<slug>.json`) after confirming no operation is using it. There is no automatic draft cleanup or deletion command.
+
 2. Inspect the stored draft:
 
    ```powershell
@@ -123,6 +125,8 @@ The AI workflow is explicit and fail-closed:
    npm run render -- studio-intro
    npm run export -- studio-intro
    ```
+
+   `preview` validates the requested slug and launches Remotion Studio with all generated projects registered; select the desired composition in Studio if it is not selected automatically. `render` targets the requested project's composition directly.
 
 ### Project synchronization and runtime registry
 
