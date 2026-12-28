@@ -2,8 +2,8 @@
 
 A reusable, code-based video production studio built with **Remotion**, **React**, **TypeScript**, and **FFmpeg**. The goal is a modular pipeline for AI-assisted script and scene planning, code-generated video scenes, preview, and MP4 export on a lightweight Windows 11 laptop.
 
-> **Current status: Phase 2B-4 — Multi-project integration and deterministic project registry.**
-> Projects can use either canonical `script.json` files or legacy `scene-plan.json` files, with optional project-local scenes. Node-side filesystem discovery validates projects, `npm run sync` deterministically generates `src/registry/projects.generated.ts`, and the browser-safe runtime registry resolves and registers every valid project in Remotion. The existing `demo-explainer` project (hand-authored scenes, `cinematic-dark` style, `explainer` template) remains visually unchanged. AI automation is not implemented yet.
+> **Current status: Phase 2C-5 — AI draft generation, approval, and safe apply workflow.**
+> AI can generate validated canonical script drafts from a brief, save them under `out/drafts/<slug>`, and require explicit inspection, approval, and a transaction-safe apply before creating `projects/<slug>` and updating the generated registry. The existing `demo-explainer` project remains visually unchanged.
 
 ## Stack
 
@@ -15,7 +15,7 @@ A reusable, code-based video production studio built with **Remotion**, **React*
 | Ajv | JSON Schema validation of project data |
 | tsx | Runs the TypeScript CLI scripts |
 | FFmpeg 9.1 + FFprobe | Export compatibility pass and output verification |
-| DeepSeek via OpenCode | AI-assisted planning and code generation (planned; not added yet) |
+| DeepSeek via OpenCode | OpenAI-compatible AI planning client configured through `opencode.json` (provider/model selection; API key from environment) |
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ A reusable, code-based video production studio built with **Remotion**, **React*
   3. Installed WinGet package location (e.g. `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_...\ffmpeg-*-full_build\bin\`)
 - **Git**
 
-No external fonts, media assets, or paid services are required. No npm package bundles FFmpeg.
+Live AI draft generation requires a configured provider/API key in `opencode.json`/environment and may involve paid provider services. Local rendering and export require no external fonts or media assets, and no npm package bundles FFmpeg.
 
 ## Getting Started
 
@@ -47,7 +47,7 @@ If PowerShell blocks `npm` with an execution-policy error for `npm.ps1`, use `np
 npm run doctor
 ```
 
-`doctor` checks Node, npm, installed project dependencies, `opencode.json`, API-key **presence only** (never the value), and FFmpeg/FFprobe versions and locations. It exits non-zero if a failure is found; missing API keys are a warning because the current workflow does not call AI.
+`doctor` checks Node, npm, installed project dependencies, `opencode.json`, API-key **presence only** (never the value), and FFmpeg/FFprobe versions and locations. It exits non-zero if a failure is found; missing API keys are a warning in doctor, while AI draft generation requires the configured key at request time.
 
 ## Workflow Commands
 
@@ -60,6 +60,10 @@ npm run doctor
 | `npm run sync -- --quiet` | Suppress successful status messages while retaining errors and invalid-project diagnostics |
 | `npm run validate -- [slug]` | Validate `project.json` plus canonical `script.json` or legacy `scene-plan.json` against JSON Schemas and semantic rules (slug defaults to `demo-explainer`) |
 | `npm run timing -- [slug] [--check]` | Recalculate legacy scene `startFrame` values from durations and sync `project.durationInFrames`; `--check` reports drift without writing |
+| `npm run generate-draft -- <slug> --brief-file <path> --title "<title>" [--template explainer] [--style cinematic-dark]` | Generate a validated AI script draft from a brief, build canonical project/script/draft files, and save exclusively to `out/drafts/<slug>` |
+| `npm run inspect-draft -- <slug>` | Read-only inspection of a stored draft's canonical files, hashes, and `draftId` |
+| `npm run approve-draft -- <slug> --draft-id <draftId>` | Record explicit approval for the inspected draft under `out/draft-approvals/<slug>.json` |
+| `npm run apply-draft -- <slug> --draft-id <draftId> [--check]` | Verify approval and safely apply the draft into `projects/<slug>` and the generated registry; `--check` is read-only |
 | `npm run preview -- [slug] [studio-flags]` | Validate, then launch Remotion Studio (extra flags such as `--no-open --port 3100` are forwarded) |
 | `npm run studio` | Launch Remotion Studio directly without validation |
 | `npm run render -- <slug>` | Validate, then render `out/renders/<slug>.mp4` with Remotion at concurrency 2 |
@@ -79,6 +83,46 @@ npm run export -- demo-explainer
 ```
 
 The composition is 1920×1080 at 30 fps, 810 frames (27 s). Rendering uses `out/renders/<slug>.mp4`; export writes `out/exports/<slug>.mp4`. Both folders are inside the gitignored `out/` directory.
+
+### AI draft workflow
+
+The AI workflow is explicit and fail-closed:
+
+1. Generate a draft from an untrusted brief file using the configured `opencode.json` provider/model and the scene catalog/template/style constraints:
+
+   ```powershell
+   npm run generate-draft -- studio-intro --brief-file path/to/brief.md --title "Reusable Scenes, Repeatable Videos"
+   ```
+
+   The command defaults to template `explainer` and style `cinematic-dark`; `--template` and `--style` can be supplied explicitly and are validated against the registries. The brief is read-only input. Generation uses the existing bounded request → parse → validate → repair pipeline, builds canonical `project.json`, `script.json`, and `draft.json` files via `buildProjectDraft`, and saves them exclusively under `out/drafts/<slug>`. It prints the `draftId`, relative draft directory, and next commands. It never approves or applies a draft automatically.
+
+2. Inspect the stored draft:
+
+   ```powershell
+   npm run inspect-draft -- studio-intro
+   ```
+
+3. Approve it explicitly with the inspected draft ID:
+
+   ```powershell
+   npm run approve-draft -- studio-intro --draft-id <draftId>
+   ```
+
+4. Check and apply the approved draft:
+
+   ```powershell
+   npm run apply-draft -- studio-intro --draft-id <draftId> --check
+   npm run apply-draft -- studio-intro --draft-id <draftId>
+   ```
+
+   Apply uses a global lock, staging directory, journal/backup, registry compare-and-swap, rollback, and fresh verification. It rejects existing targets, slug/composition collisions, stale registries, and invalid projects; detected concurrent or uncertain state requires manual recovery and preserves evidence. After a successful apply, validate and render/export normally:
+
+   ```powershell
+   npm run validate -- studio-intro
+   npm run preview -- studio-intro
+   npm run render -- studio-intro
+   npm run export -- studio-intro
+   ```
 
 ### Project synchronization and runtime registry
 
@@ -111,6 +155,7 @@ AI-Video-Studio/
 │       └── scenes/             # Hand-authored scene components + local scene registry
 ├── scripts/
 │   ├── lib/
+│   │   ├── ai/                  # AI config/client, prompt/validation, draft model, storage, approval, and apply
 │   │   ├── ffmpeg.ts           # FFmpeg/FFprobe resolution and verification
 │   │   ├── project-discovery.ts # Node-only filesystem discovery and local scene loading
 │   │   ├── project-files.ts    # Manifest-first plan loader and reusable scene catalog
@@ -121,6 +166,10 @@ AI-Video-Studio/
 │   ├── sync-projects.ts        # Deterministic registry sync CLI
 │   ├── validate-project.ts     # Validation CLI
 │   ├── recalc-timing.ts        # Deterministic timeline repair
+│   ├── generate-draft.ts       # AI brief -> validated draft CLI
+│   ├── inspect-draft.ts        # Read-only draft inspection CLI
+│   ├── approve-draft.ts        # Explicit draft approval CLI
+│   ├── apply-draft.ts          # Transaction-safe draft apply CLI
 │   ├── preview.ts              # Validate + Remotion Studio
 │   ├── render.ts               # Validate + Remotion MP4 render
 │   └── export-mp4.ts           # FFprobe verify + FFmpeg compatibility export
@@ -137,7 +186,7 @@ AI-Video-Studio/
 │                               # projects.generated.ts, projects.ts
 ├── styles/cinematic-dark/      # STYLE_BLUEPRINT.md + design tokens
 ├── templates/explainer/        # TEMPLATE.md + manifest (proof beat optional)
-├── out/                        # Renders/exports (gitignored, generated at runtime)
+├── out/                        # Gitignored runtime output: drafts, approvals, apply transaction state, renders, exports
 ├── remotion.config.ts          # Low-memory render defaults (JPEG frames, concurrency 2)
 ├── tsconfig.json               # Strict TypeScript config
 └── package.json
@@ -153,15 +202,18 @@ AI-Video-Studio/
 - Node-only filesystem project discovery, local scene loading, deterministic registry generation, and `npm run sync` with `--check`, `--strict`, and `--quiet`.
 - Browser-safe runtime registry built from generated static entries; `ProjectComposition` plays resolved scenes in order with Remotion `<Sequence>` and a 12-frame fade transition, and `Root` registers every generated project.
 - Doctor, sync, preview, render, export, timing recalculation, and validation CLI scripts.
+- AI configuration/client foundation, prompt-injection-resistant script prompts, strict script output parsing/validation, and bounded repair loop.
+- Deterministic canonical project draft model with slug/composition collision checks, fail-closed draft storage, explicit approval records, and transaction-safe draft apply with rollback and evidence retention.
+- `generate-draft`, `inspect-draft`, `approve-draft`, and `apply-draft` CLIs.
 
 ## Not Yet Implemented
 
-- AI automation and AI-assisted script/scene generation (agents/commands/skills).
 - Audio, external fonts, and `public/` asset folders.
 - Additional styles or templates.
+- AI-generated project-local scene code (the current AI workflow generates validated canonical scripts using reusable scenes only).
 
 ## Notes
 
 - `opencode.json` is local OpenCode tooling configuration and is left untouched.
-- `TOKENROUTER_API_KEY` is read from the environment only by OpenCode; scripts check presence as a boolean and never print secrets.
+- `TOKENROUTER_API_KEY` (or the environment variable configured for the selected provider in `opencode.json`) is available to OpenCode and is read by the AI client at request time for live generation; diagnostics check presence only and never print secret values.
 - No GitHub remote operations are performed by the scripts.

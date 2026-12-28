@@ -13,10 +13,11 @@
     "export": "tsx scripts/export-mp4.ts",
     "export-mp4": "tsx scripts/export-mp4.ts",
     "inspect-draft": "tsx scripts/inspect-draft.ts",
+    "generate-draft": "tsx scripts/generate-draft.ts",
     "approve-draft": "tsx scripts/approve-draft.ts",
     "apply-draft": "tsx scripts/apply-draft.ts",
     "sync": "tsx scripts/sync-projects.ts",
-    "test": "node --import tsx --test tests/timing.test.ts tests/schemas.test.ts tests/scenes.test.ts tests/validate-script.test.ts tests/project-files.test.ts tests/resolve-plan.test.ts tests/runtime-boundary.test.ts tests/project-discovery.test.ts tests/project-registry-generator.test.ts tests/runtime-registry.test.ts tests/integration-workflow.test.ts tests/ai-config.test.ts tests/ai-client.test.ts tests/ai-scene-context.test.ts tests/ai-script-output.test.ts tests/ai-script-generation.test.ts tests/ai-project-draft.test.ts tests/ai-draft-storage.test.ts tests/ai-draft-approval.test.ts tests/ai-draft-apply.test.ts",
+    "test": "node --import tsx --test tests/timing.test.ts tests/schemas.test.ts tests/scenes.test.ts tests/validate-script.test.ts tests/project-files.test.ts tests/resolve-plan.test.ts tests/runtime-boundary.test.ts tests/project-discovery.test.ts tests/project-registry-generator.test.ts tests/runtime-registry.test.ts tests/integration-workflow.test.ts tests/ai-config.test.ts tests/ai-client.test.ts tests/ai-scene-context.test.ts tests/ai-script-output.test.ts tests/ai-script-generation.test.ts tests/ai-project-draft.test.ts tests/ai-draft-storage.test.ts tests/ai-generate-draft.test.ts tests/ai-draft-approval.test.ts tests/ai-draft-apply.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
