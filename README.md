@@ -138,6 +138,10 @@ The AI workflow is explicit and fail-closed:
 
 After adding or changing a project folder, run `npm run sync` (then `npm run sync -- --check` in CI/verification) before previewing or rendering.
 
+### Local Studio trust boundary
+
+Project folders may contain executable local TypeScript scene modules (for example `projects/demo-explainer/scenes/index.ts`). Project discovery can dynamically import and execute `scenes/index.ts` when validating projects, and the local Studio server uses the same discovery path. Only run the Studio against trusted local project repositories. Binding the Studio server to `127.0.0.1` limits network exposure, but it does not sandbox or isolate local project code; project modules run with the Node.js process permissions and environment of the Studio server.
+
 ### Export behavior
 
 - The rendered MP4 is probed with FFprobe before export.

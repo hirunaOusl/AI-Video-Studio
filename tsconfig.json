@@ -17,6 +17,15 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["src", "styles", "templates", "projects", "scripts", "tests", "remotion.config.ts"],
+  "include": [
+    "src",
+    "styles",
+    "templates",
+    "projects",
+    "scripts",
+    "studio",
+    "tests",
+    "remotion.config.ts"
+  ],
   "exclude": ["node_modules", "out"]
 }

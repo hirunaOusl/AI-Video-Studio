@@ -825,3 +825,187 @@ test('generated project registry runtime graph stays browser-safe and data-only'
     'generated registry must not reach Node-side scripts',
   );
 });
+
+test('Studio client runtime graph stays browser-safe and separate from server code', () => {
+  const graph = traceRuntimeGraph(
+    path.join(repoRoot, 'studio/client/main.tsx'),
+  );
+
+  assert.deepEqual(graph.unresolved, []);
+  assert.deepEqual(graph.nonStaticImports, []);
+
+  const allowedStudioClientRoots = new Set([
+    'react',
+    'react-dom',
+    'remotion',
+    '@remotion/player',
+  ]);
+  const unexpectedRoots = [...graph.externalSpecifiers.keys()].filter(
+    (root) => !allowedStudioClientRoots.has(root),
+  );
+  assert.deepEqual(
+    unexpectedRoots,
+    [],
+    `Studio client must only reach browser runtime packages, found: ${unexpectedRoots.join(', ')}`,
+  );
+  assert.ok(graph.externalSpecifiers.has('react'));
+  assert.ok(graph.externalSpecifiers.has('react-dom'));
+  assert.ok(graph.externalSpecifiers.has('remotion'));
+  assert.ok(graph.externalSpecifiers.has('@remotion/player'));
+
+  const externalSpecifiers = [...graph.externalSpecifiers.values()].flatMap(
+    (specifiers) => [...specifiers],
+  );
+  for (const specifier of externalSpecifiers) {
+    assert.equal(
+      specifier === 'ajv' || specifier.startsWith('ajv/'),
+      false,
+      `Ajv must not be reachable from the Studio client: ${specifier}`,
+    );
+    assert.equal(
+      specifier.startsWith('node:'),
+      false,
+      `Node builtin must not be reachable from the Studio client: ${specifier}`,
+    );
+    assert.equal(
+      ['fs', 'path', 'url', 'fs/promises', 'http', 'crypto'].includes(
+        specifier,
+      ),
+      false,
+      `Node builtin must not be reachable from the Studio client: ${specifier}`,
+    );
+  }
+
+  const relativeFiles = [...graph.files].map(toRelative);
+  for (const expected of [
+    'studio/client/main.tsx',
+    'studio/client/App.tsx',
+    'studio/client/components/Dashboard.tsx',
+    'studio/client/components/ProjectWorkspace.tsx',
+    'studio/client/components/ProjectPreview.tsx',
+    'studio/client/styles.css',
+    'studio/shared/slug.ts',
+    'src/compositions/ProjectComposition.tsx',
+    'src/registry/projects.ts',
+    'src/registry/projects.generated.ts',
+  ]) {
+    assert.ok(
+      relativeFiles.includes(expected),
+      `expected Studio client runtime file: ${expected}`,
+    );
+  }
+
+  for (const forbidden of [
+    'studio/server/server.ts',
+    'studio/server/projects.ts',
+    'studio/server/sanitize.ts',
+    'studio/server/client-bundle.ts',
+    'scripts/lib/project-discovery.ts',
+    'scripts/lib/validate-project.ts',
+    'src/lib/validate.ts',
+    'src/lib/validate-script.ts',
+  ]) {
+    assert.equal(
+      relativeFiles.includes(forbidden),
+      false,
+      `Studio client runtime graph must not reach: ${forbidden}`,
+    );
+  }
+  assert.equal(
+    relativeFiles.some((file) => file.startsWith('studio/server/')),
+    false,
+    'Studio client must not reach server-only modules',
+  );
+  assert.equal(
+    relativeFiles.some((file) => file.startsWith('scripts/')),
+    false,
+    'Studio client must not reach Node-side scripts',
+  );
+});
+
+test('Studio shared API types are type-only and Studio server graph stays server-side', () => {
+  const sharedApiPath = path.join(repoRoot, 'studio/shared/api.ts');
+  assert.deepEqual(
+    withApi((api) => readRuntimeImports(api, sharedApiPath)),
+    [],
+  );
+  const sharedSlugPath = path.join(repoRoot, 'studio/shared/slug.ts');
+  assert.deepEqual(
+    withApi((api) => readRuntimeImports(api, sharedSlugPath)),
+    [],
+  );
+
+  const serverEntry = path.join(repoRoot, 'studio/server/server.ts');
+  const graph = traceRuntimeGraph(serverEntry);
+  const discoveryEntry = path.join(
+    repoRoot,
+    'scripts/lib/project-discovery.ts',
+  );
+
+  const deferredLocalSceneLoads = graph.unresolved.filter(
+    (entry) =>
+      entry.kind === 'dynamic-import' &&
+      entry.specifier === null &&
+      entry.fromFile === discoveryEntry,
+  );
+  assert.equal(deferredLocalSceneLoads.length, 1);
+  assert.deepEqual(
+    graph.unresolved.filter(
+      (entry) => !deferredLocalSceneLoads.includes(entry),
+    ),
+    [],
+  );
+
+  for (const externalRoot of [
+    'node:http',
+    'node:path',
+    'node:url',
+    'esbuild',
+    'react',
+    'remotion',
+  ]) {
+    assert.equal(
+      graph.externalSpecifiers.has(externalRoot),
+      true,
+      `expected Studio server runtime dependency: ${externalRoot}`,
+    );
+  }
+  assert.equal(graph.externalSpecifiers.has('@remotion/player'), false);
+
+  const relativeFiles = [...graph.files].map(toRelative);
+  for (const expected of [
+    'studio/server/server.ts',
+    'studio/server/projects.ts',
+    'studio/server/sanitize.ts',
+    'studio/server/client-bundle.ts',
+    'studio/shared/slug.ts',
+    'scripts/lib/project-discovery.ts',
+    'scripts/lib/ai/ai-config.ts',
+    'scripts/sync-projects.ts',
+  ]) {
+    assert.ok(
+      relativeFiles.includes(expected),
+      `expected Studio server runtime file: ${expected}`,
+    );
+  }
+
+  for (const forbidden of [
+    'studio/client/main.tsx',
+    'studio/client/App.tsx',
+    'src/registry/projects.ts',
+    'src/registry/projects.generated.ts',
+    'src/Root.tsx',
+    'src/compositions/ProjectComposition.tsx',
+  ]) {
+    assert.equal(
+      relativeFiles.includes(forbidden),
+      false,
+      `Studio server runtime graph must not reach client/composition modules: ${forbidden}`,
+    );
+  }
+  assert.equal(
+    relativeFiles.some((file) => file.startsWith('studio/client/')),
+    false,
+    'Studio server must not import client-only modules',
+  );
+});

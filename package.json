@@ -5,6 +5,7 @@
   "description": "Reusable code-based AI video studio built with Remotion, React, TypeScript, and FFmpeg.",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "studio-app": "tsx studio/server/server.ts",
     "doctor": "tsx scripts/doctor.ts",
     "validate": "tsx scripts/validate-project.ts",
     "timing": "tsx scripts/recalc-timing.ts",
@@ -17,10 +18,11 @@
     "approve-draft": "tsx scripts/approve-draft.ts",
     "apply-draft": "tsx scripts/apply-draft.ts",
     "sync": "tsx scripts/sync-projects.ts",
-    "test": "node --import tsx --test tests/timing.test.ts tests/schemas.test.ts tests/scenes.test.ts tests/validate-script.test.ts tests/project-files.test.ts tests/resolve-plan.test.ts tests/runtime-boundary.test.ts tests/project-discovery.test.ts tests/project-registry-generator.test.ts tests/runtime-registry.test.ts tests/integration-workflow.test.ts tests/ai-config.test.ts tests/ai-client.test.ts tests/ai-scene-context.test.ts tests/ai-script-output.test.ts tests/ai-script-generation.test.ts tests/ai-project-draft.test.ts tests/ai-draft-storage.test.ts tests/ai-generate-draft.test.ts tests/ai-draft-approval.test.ts tests/ai-draft-apply.test.ts",
+    "test": "node --import tsx --test tests/timing.test.ts tests/schemas.test.ts tests/scenes.test.ts tests/validate-script.test.ts tests/project-files.test.ts tests/resolve-plan.test.ts tests/runtime-boundary.test.ts tests/project-discovery.test.ts tests/project-registry-generator.test.ts tests/runtime-registry.test.ts tests/integration-workflow.test.ts tests/ai-config.test.ts tests/ai-client.test.ts tests/ai-scene-context.test.ts tests/ai-script-output.test.ts tests/ai-script-generation.test.ts tests/ai-project-draft.test.ts tests/ai-draft-storage.test.ts tests/ai-generate-draft.test.ts tests/ai-draft-approval.test.ts tests/ai-draft-apply.test.ts tests/studio-server.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@remotion/player": "4.0.551",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.551"
@@ -31,6 +33,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "ajv": "8.20.0",
+    "esbuild": "0.28.1",
     "tsx": "4.23.16",
     "typescript": "7.1.2"
   },
