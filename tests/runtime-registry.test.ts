@@ -529,23 +529,30 @@ test('reports useful errors for invalid generated projects', () => {
 
 test('handles unknown project and composition IDs with clear errors', () => {
   assert.equal(isProjectSlug('demo-explainer'), true);
+  assert.equal(isProjectSlug('how-ai-works'), true);
   assert.equal(isProjectSlug('missing-project'), false);
   assert.throws(
     () => getProjectEntry('missing-project'),
-    /Unknown project "missing-project"\. Registered projects: demo-explainer/,
+    /Unknown project "missing-project"\. Registered projects: demo-explainer, how-ai-works/,
   );
 
   const byComposition = getProjectEntryByCompositionId('DemoExplainer');
   assert.equal(byComposition.manifest.slug, 'demo-explainer');
   assert.equal(byComposition, getProjectEntry('demo-explainer'));
+  const aiByComposition = getProjectEntryByCompositionId('HowAiWorks');
+  assert.equal(aiByComposition.manifest.slug, 'how-ai-works');
+  assert.equal(aiByComposition, getProjectEntry('how-ai-works'));
   assert.throws(
     () => getProjectEntryByCompositionId('MissingComposition'),
-    /Unknown composition ID "MissingComposition"\. Registered compositions: DemoExplainer/,
+    /Unknown composition ID "MissingComposition"\. Registered compositions: DemoExplainer, HowAiWorks/,
   );
 });
 
 test('preserves DemoExplainer compatibility and resolved timeline', () => {
-  assert.deepEqual(Object.keys(projectRegistry), ['demo-explainer']);
+  assert.deepEqual(Object.keys(projectRegistry), [
+    'demo-explainer',
+    'how-ai-works',
+  ]);
   const entry = getProjectEntry('demo-explainer');
 
   assert.equal(entry.planKind, 'scenePlan');
@@ -583,19 +590,58 @@ test('preserves DemoExplainer compatibility and resolved timeline', () => {
   for (const scene of entry.resolvedPlan.scenes) {
     assert.equal(typeof entry.components[scene.component], 'function');
   }
+
+  const aiEntry = getProjectEntry('how-ai-works');
+  assert.equal(aiEntry.planKind, 'script');
+  if (aiEntry.planKind !== 'script') {
+    return;
+  }
+  assert.equal(aiEntry.manifest.slug, 'how-ai-works');
+  assert.equal(aiEntry.manifest.compositionId, 'HowAiWorks');
+  assert.equal(aiEntry.manifest.template, 'explainer');
+  assert.equal(aiEntry.manifest.style, 'cinematic-dark');
+  assert.equal(aiEntry.manifest.fps, 30);
+  assert.equal(aiEntry.manifest.width, 1920);
+  assert.equal(aiEntry.manifest.height, 1080);
+  assert.equal(aiEntry.manifest.durationInFrames, 870);
+  assert.equal(getProjectDurationInFrames('how-ai-works'), 870);
+  assert.deepEqual(
+    aiEntry.resolvedPlan.scenes.map((scene) => scene.id),
+    ['hook-1', 'problem-1', 'solution-1', 'proof-1', 'cta-1'],
+  );
+  assert.deepEqual(
+    aiEntry.resolvedPlan.scenes.map((scene) => scene.durationInFrames),
+    [150, 180, 210, 180, 150],
+  );
+  assert.deepEqual(
+    aiEntry.resolvedPlan.scenes.map((scene) => scene.startFrame),
+    [0, 150, 330, 540, 720],
+  );
+  assert.equal(aiEntry.resolvedPlan.totalDurationInFrames, 870);
+  assert.equal(aiEntry.resolvedPlan.durationSeconds, 29);
+  assert.equal(aiEntry.scenes, generatedProjects['how-ai-works'].scenes);
 });
 
-test('Root registers DemoExplainer through the static runtime registry', () => {
+test('Root registers DemoExplainer and generated projects through the static runtime registry', () => {
   const tree = RemotionRoot({}) as ReactNode;
   const compositionProps = collectCompositionProps(tree);
 
-  assert.equal(compositionProps.length, 1);
-  const props = compositionProps[0];
-  assert.ok(props);
-  assert.equal(props.id, 'DemoExplainer');
-  assert.equal(props.durationInFrames, 810);
-  assert.equal(props.fps, 30);
-  assert.equal(props.width, 1920);
-  assert.equal(props.height, 1080);
-  assert.deepEqual(props.defaultProps, {projectSlug: 'demo-explainer'});
+  assert.equal(compositionProps.length, 2);
+  const demoProps = compositionProps.find((props) => props.id === 'DemoExplainer');
+  assert.ok(demoProps);
+  assert.equal(demoProps.id, 'DemoExplainer');
+  assert.equal(demoProps.durationInFrames, 810);
+  assert.equal(demoProps.fps, 30);
+  assert.equal(demoProps.width, 1920);
+  assert.equal(demoProps.height, 1080);
+  assert.deepEqual(demoProps.defaultProps, {projectSlug: 'demo-explainer'});
+
+  const aiProps = compositionProps.find((props) => props.id === 'HowAiWorks');
+  assert.ok(aiProps);
+  assert.equal(aiProps.id, 'HowAiWorks');
+  assert.equal(aiProps.durationInFrames, 870);
+  assert.equal(aiProps.fps, 30);
+  assert.equal(aiProps.width, 1920);
+  assert.equal(aiProps.height, 1080);
+  assert.deepEqual(aiProps.defaultProps, {projectSlug: 'how-ai-works'});
 });

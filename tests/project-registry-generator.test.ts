@@ -359,7 +359,7 @@ test('excludes invalid projects when given a discovery result', () => {
   assert.equal(fromResult.includes("'alpha': {"), true);
 });
 
-test('generated registry file matches current discovery output and only DemoExplainer', async () => {
+test('generated registry file matches current discovery output and includes DemoExplainer and how-ai-works', async () => {
   const discovery = await discoverProjects(repoRoot);
   const expected = generateProjectsRegistrySource(discovery);
   const actual = readFileSync(
@@ -374,7 +374,10 @@ test('generated registry file matches current discovery output and only DemoExpl
       .map((match) => match[1])
       .filter((slug): slug is string => slug !== undefined),
   );
-  assert.deepEqual([...importedProjectSlugs], ['demo-explainer']);
+  assert.deepEqual([...importedProjectSlugs], [
+    'demo-explainer',
+    'how-ai-works',
+  ]);
 
   assert.ok(
     actual.includes(
@@ -391,12 +394,29 @@ test('generated registry file matches current discovery output and only DemoExpl
       "import {sceneRegistry as demoExplainerScenes} from '../../projects/demo-explainer/scenes';",
     ),
   );
+  assert.ok(
+    actual.includes(
+      "import howAiWorksProject from '../../projects/how-ai-works/project.json';",
+    ),
+  );
+  assert.ok(
+    actual.includes(
+      "import howAiWorksScript from '../../projects/how-ai-works/script.json';",
+    ),
+  );
   assert.match(actual, /planKind: 'scenePlan'/);
   assert.match(
     actual,
     /scenePlan: demoExplainerScenePlan as unknown as ScenePlan/,
   );
   assert.match(actual, /scenes: demoExplainerScenes/);
+  assert.match(actual, /'how-ai-works': \{/);
+  assert.match(actual, /planKind: 'script'/);
+  assert.match(
+    actual,
+    /script: howAiWorksScript as unknown as ScriptPlan/,
+  );
+  assert.match(actual, /scenes: \{\}/);
   assert.doesNotMatch(actual, /demoExplainerScript|demo-explainer\/script\.json/);
 
   // Browser-safe and data-only: no Node builtins, Ajv, validation, or runtime logic.

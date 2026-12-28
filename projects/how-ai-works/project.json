@@ -1,0 +1,13 @@
+{
+  "aspectRatio": "16:9",
+  "compositionId": "HowAiWorks",
+  "durationInFrames": 870,
+  "fps": 30,
+  "height": 1080,
+  "script": "script.json",
+  "slug": "how-ai-works",
+  "style": "cinematic-dark",
+  "template": "explainer",
+  "title": "How Artificial Intelligence Works",
+  "width": 1920
+}

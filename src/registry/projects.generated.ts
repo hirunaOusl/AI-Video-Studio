@@ -30,6 +30,8 @@ export type GeneratedProject =
 import demoExplainerProject from '../../projects/demo-explainer/project.json';
 import demoExplainerScenePlan from '../../projects/demo-explainer/scene-plan.json';
 import {sceneRegistry as demoExplainerScenes} from '../../projects/demo-explainer/scenes';
+import howAiWorksProject from '../../projects/how-ai-works/project.json';
+import howAiWorksScript from '../../projects/how-ai-works/script.json';
 
 export const generatedProjects = {
   'demo-explainer': {
@@ -37,5 +39,11 @@ export const generatedProjects = {
     manifest: demoExplainerProject as unknown as LegacyProjectManifest,
     scenePlan: demoExplainerScenePlan as unknown as ScenePlan,
     scenes: demoExplainerScenes,
+  },
+  'how-ai-works': {
+    planKind: 'script',
+    manifest: howAiWorksProject as unknown as CanonicalProjectManifest,
+    script: howAiWorksScript as unknown as ScriptPlan,
+    scenes: {},
   },
 } as const satisfies Record<string, GeneratedProject>;

@@ -1,0 +1,97 @@
+{
+  "projectSlug": "how-ai-works",
+  "scenes": [
+    {
+      "component": "hook",
+      "durationInFrames": 150,
+      "id": "hook-1",
+      "props": {
+        "eyebrow": "ARTIFICIAL INTELLIGENCE",
+        "headline": "AI is changing the world. But how does it actually work?",
+        "support": "A simple guide for complete beginners — no jargon, no code."
+      },
+      "slot": "hook",
+      "title": "AI Is Changing Everything"
+    },
+    {
+      "component": "text",
+      "durationInFrames": 180,
+      "id": "problem-1",
+      "props": {
+        "body": "For decades, software did exactly what people told it to do — step by step. Every action had to be written in advance, so it struggled when the real world got messy.",
+        "bullets": [
+          "Every step is written by a person",
+          "It repeats the same logic every time",
+          "It cannot adapt to new situations"
+        ],
+        "eyebrow": "THE PROBLEM",
+        "heading": "Traditional software only follows rules"
+      },
+      "slot": "problem",
+      "title": "Traditional Software Follows Rules"
+    },
+    {
+      "component": "split-screen",
+      "durationInFrames": 210,
+      "id": "solution-1",
+      "props": {
+        "eyebrow": "THE SOLUTION",
+        "heading": "AI learns from examples, not just rules",
+        "left": {
+          "body": "Follows rules written by people, one step at a time.",
+          "title": "Traditional software"
+        },
+        "right": {
+          "body": "Learns patterns from data, then predicts or decides. Not magic — pattern recognition at scale.",
+          "title": "Artificial intelligence"
+        }
+      },
+      "slot": "solution",
+      "title": "AI Learns From Examples"
+    },
+    {
+      "component": "timeline",
+      "durationInFrames": 180,
+      "id": "proof-1",
+      "props": {
+        "eyebrow": "REAL EXAMPLES",
+        "heading": "Three everyday examples of learned patterns",
+        "steps": [
+          {
+            "description": "Recognize spoken words from patterns in millions of voices.",
+            "label": "TALK",
+            "title": "Voice assistants"
+          },
+          {
+            "description": "Predict what you might like by comparing patterns in behavior.",
+            "label": "CHOOSE",
+            "title": "Recommendations"
+          },
+          {
+            "description": "Identify objects by matching patterns in pixels to past examples.",
+            "label": "SEE",
+            "title": "Image recognition"
+          }
+        ]
+      },
+      "slot": "proof",
+      "title": "Three Everyday Examples"
+    },
+    {
+      "component": "cta",
+      "durationInFrames": 150,
+      "id": "cta-1",
+      "props": {
+        "action": "Start spotting the patterns",
+        "eyebrow": "REMEMBER THIS",
+        "headline": "AI is a tool that helps people solve problems",
+        "support": "It learns patterns from data — and it works best when people guide it."
+      },
+      "slot": "cta",
+      "title": "AI Is a Tool for People"
+    }
+  ],
+  "style": "cinematic-dark",
+  "template": "explainer",
+  "title": "How Artificial Intelligence Works"
+}
