@@ -1,10 +1,37 @@
 import type {MouseEvent} from 'react';
 import {useEffect, useState} from 'react';
 
+type UnsavedChangesGuard = () => boolean;
+
+let activeUnsavedChangesGuard: UnsavedChangesGuard | null = null;
+let confirmedNavigationPath: string | null = null;
+
+export const registerUnsavedChangesGuard = (
+  guard: UnsavedChangesGuard,
+): (() => void) => {
+  const previous = activeUnsavedChangesGuard;
+  activeUnsavedChangesGuard = guard;
+  return () => {
+    if (activeUnsavedChangesGuard === guard) {
+      activeUnsavedChangesGuard = previous;
+    }
+  };
+};
+
+const confirmUnsavedChangesNavigation = (): boolean => {
+  return activeUnsavedChangesGuard === null
+    ? true
+    : activeUnsavedChangesGuard();
+};
+
 export const navigateTo = (path: string): void => {
   if (window.location.pathname === path) {
     return;
   }
+  if (!confirmUnsavedChangesNavigation()) {
+    return;
+  }
+  confirmedNavigationPath = path;
   window.history.pushState({}, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
@@ -31,13 +58,26 @@ export const useAppPath = (): string => {
 
   useEffect(() => {
     const onPopState = (): void => {
-      setPath(window.location.pathname);
+      const nextPath = window.location.pathname;
+      if (nextPath === path) {
+        return;
+      }
+      if (confirmedNavigationPath === nextPath) {
+        confirmedNavigationPath = null;
+        setPath(nextPath);
+        return;
+      }
+      if (!confirmUnsavedChangesNavigation()) {
+        window.history.pushState({}, '', path);
+        return;
+      }
+      setPath(nextPath);
     };
     window.addEventListener('popstate', onPopState);
     return () => {
       window.removeEventListener('popstate', onPopState);
     };
-  }, []);
+  }, [path]);
 
   return path;
 };

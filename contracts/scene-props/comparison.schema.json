@@ -4,7 +4,11 @@
   "description": "Props for the reusable comparison scene.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["heading", "left", "right"],
+  "required": [
+    "heading",
+    "left",
+    "right"
+  ],
   "properties": {
     "eyebrow": {
       "type": "string",
@@ -19,7 +23,11 @@
     "left": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["label", "title", "points"],
+      "required": [
+        "label",
+        "title",
+        "points"
+      ],
       "properties": {
         "label": {
           "type": "string",
@@ -46,7 +54,11 @@
     "right": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["label", "title", "points"],
+      "required": [
+        "label",
+        "title",
+        "points"
+      ],
       "properties": {
         "label": {
           "type": "string",
@@ -69,6 +81,11 @@
           }
         }
       }
+    },
+    "backgroundColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional 6-digit hex scene background color. When omitted, the cinematic-dark theme background is used."
     }
   }
 }

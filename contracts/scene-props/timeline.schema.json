@@ -4,7 +4,10 @@
   "description": "Props for the reusable timeline scene.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["heading", "steps"],
+  "required": [
+    "heading",
+    "steps"
+  ],
   "properties": {
     "eyebrow": {
       "type": "string",
@@ -23,7 +26,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["label", "title"],
+        "required": [
+          "label",
+          "title"
+        ],
         "properties": {
           "label": {
             "type": "string",
@@ -42,6 +48,11 @@
           }
         }
       }
+    },
+    "backgroundColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional 6-digit hex scene background color. When omitted, the cinematic-dark theme background is used."
     }
   }
 }

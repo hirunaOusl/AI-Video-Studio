@@ -212,11 +212,24 @@ AI-Video-Studio/
 - Doctor, sync, preview, render, export, timing recalculation, and validation CLI scripts.
 - AI configuration/client foundation, prompt-injection-resistant script prompts, strict script output parsing/validation, and bounded repair loop.
 - Deterministic canonical project draft model with slug/composition collision checks, fail-closed draft storage, explicit approval records, and transaction-safe draft apply with rollback and evidence retention.
+- Local-first Studio server (`npm run studio-app`) with loopback-only security, project dashboard/workspace, Studio document sidecar editing with validation, autosave, recovery, and Undo/Redo.
+- Studio-document-driven preview (`StudioComposition`) with safe read-only local image/audio serving and live updates from the editor; canonical preview remains available when no Studio document exists.
+- Add Scene UI in the Studio editor: supports all 10 reusable scene types with contract-valid defaults, unique scene/clip IDs, insertion at the end of the primary unlocked video track (creating a new video track only when needed), automatic selection and playhead positioning, immediate timeline/preview updates, validation/revision/CAS integration, autosave, recovery, and Undo/Redo.
+- Scene background color editing for all reusable scene types: optional six-digit hex `backgroundColor` props are validated in shared schemas/metadata, editable through a color picker/text control in the editor, persisted only in `studio.json`, and rendered consistently in Studio preview and Remotion MP4 exports through the shared `SceneShell`; scenes without the prop keep the original cinematic-dark default appearance.
+- Scene entrance/exit animations (fade, slide, scale, zoom; frame-based duration, direction, easing, optional delay) and scene-to-scene transitions (none/cut, crossfade, fade through black, slide, wipe; plus legacy edge fade) with validated clip-boundary timing, locked-track protection, editor and timeline controls, shared preview/export motion calculations, and backward-compatible rendering for scenes without custom animation settings.
+- Image asset discovery/picker, image fit/crop/position/scale controls, multi-track timeline editing (move/trim/split/delete/reorder/snap/tracks), overlays/layers editor, local image/audio asset import/replacement, and audio studio basics.
+- Explicit Studio document initialization from canonical projects and explicit Publish/Apply to canonical `script.json`/`scene-plan.json` + `project.json` with backups and validation; canonical files are never changed automatically.
+- Server-side AI draft workflow in the Studio UI (brief → validated script draft → storyboard inspection → explicit approve → explicit apply) using the existing provider configuration and existing `generate-draft`/`inspect-draft`/`approve-draft`/`apply-draft` storage/approval/apply engines; secrets stay server-side and AI never generates TSX.
+- Studio Export & Render Job System: renders directly from the saved `studio.json` snapshot through a dedicated Remotion `StudioDocument` composition and FFmpeg H.264/yuv420p/faststart compatibility pipeline; supports 1080p/720p, 16:9/9:16/1:1, configurable 1–60 FPS, bounded single-job concurrency, progress, cancellation, retry, persistent export history under `out/studio-render-jobs/`, and completed MP4 downloads from `out/studio-exports/<slug>/`.
+- Complete local project management in the Studio Dashboard and API: create validated canonical projects (title, slug, description, template/style, resolution, FPS), open workspaces, rename titles and slugs (rewriting canonical plans, Studio document asset paths, and moving local public assets), duplicate projects with independent project files, Studio documents, and local assets, and delete projects only after explicit slug confirmation. Mutations synchronize `src/registry/projects.generated.ts`, refresh the cached client bundle, keep backups under `out/studio-backups/projects/`, reject duplicate titles/slugs and unsafe paths or symlinks/junctions, and roll back/clean staging on failure. The Dashboard adds search, sorting, creation/update metadata, Studio-document status, and loading/empty/success/error/confirmation states.
 - `generate-draft`, `inspect-draft`, `approve-draft`, and `apply-draft` CLIs.
 
 ## Not Yet Implemented
 
-- Audio, external fonts, and `public/` asset folders.
+- Optional TTS UI and narration generation; the existing AI provider architecture remains the only approved path for future TTS.
+- Advanced animation keyframe editors (position/scale/opacity keyframes); existing scene fades and Remotion scene animations remain active.
+- Background image editing for scenes; scene backgrounds currently support local six-digit hex colors only (background images remain limited to image scenes and overlays).
+- External fonts, waveform editing, and additional asset-management features beyond local image/audio import/replace. Studio overlays/audio remain in `studio.json`; canonical project formats do not yet represent them.
 - Additional styles or templates.
 - AI-generated project-local scene code (the current AI workflow generates validated canonical scripts using reusable scenes only).
 
@@ -225,3 +238,11 @@ AI-Video-Studio/
 - `opencode.json` is local OpenCode tooling configuration and is left untouched.
 - `TOKENROUTER_API_KEY` (or the environment variable configured for the selected provider in `opencode.json`) is available to OpenCode and is read by the AI client at request time for live generation; diagnostics check presence only and never print secret values.
 - No GitHub remote operations are performed by the scripts.
+
+### Optional Voiceover (TTS) and Image Generation Providers
+
+- Local TTS: on Windows, the Studio server automatically detects installed `System.Speech` voices (`windows-sapi`) without downloads or API keys.
+- Optional remote TTS (OpenAI-compatible `/audio/speech`): set server-side environment variables `STUDIO_TTS_BASE_URL` (HTTPS), `STUDIO_TTS_MODEL`, `STUDIO_TTS_VOICE` or `STUDIO_TTS_VOICES`, optional `STUDIO_TTS_LANGUAGES`, and `STUDIO_TTS_API_KEY`. Set `STUDIO_TTS_DISABLE_LOCAL=1` to disable local Windows speech.
+- Optional remote image generation (OpenAI-compatible `/images/generations`, base64 JSON responses only): set server-side environment variables `STUDIO_IMAGE_BASE_URL` (HTTPS), `STUDIO_IMAGE_MODEL`, and `STUDIO_IMAGE_API_KEY`; optionally restrict capabilities with `STUDIO_IMAGE_SIZES` (for example `1024x1024,1536x1024`) and `STUDIO_IMAGE_FORMATS` (`png,jpg,webp`).
+- Credentials are read only on the Node.js server and are never sent to browser code or logs. When no image provider is configured, the Image Studio shows a clear unavailable state while prompt editing, local prompt generation, image reuse, and manual Asset Manager imports remain functional. Existing text-only providers (including DeepSeek/TokenRouter configuration) are never assumed to support image generation.
+- Remote provider requests enforce HTTPS/host/IP SSRF protections, reject redirects, and apply timeouts and response-size limits. Provider URLs are never persisted as scene or asset references.

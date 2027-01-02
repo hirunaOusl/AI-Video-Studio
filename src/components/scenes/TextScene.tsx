@@ -12,6 +12,7 @@ export type TextSceneProps = {
   heading: string;
   body: string;
   bullets?: string[];
+  backgroundColor?: string;
 };
 
 /**
@@ -23,6 +24,7 @@ export const TextScene: FC<TextSceneProps> = ({
   heading,
   body,
   bullets,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
@@ -32,7 +34,7 @@ export const TextScene: FC<TextSceneProps> = ({
   const hasBullets = bulletItems.length > 0;
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       {eyebrow ? (
         <Reveal delay={0}>
           <Eyebrow>{eyebrow}</Eyebrow>

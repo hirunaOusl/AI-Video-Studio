@@ -4,7 +4,10 @@
   "description": "Props for the reusable text scene.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["heading", "body"],
+  "required": [
+    "heading",
+    "body"
+  ],
   "properties": {
     "eyebrow": {
       "type": "string",
@@ -30,6 +33,11 @@
         "minLength": 1,
         "maxLength": 90
       }
+    },
+    "backgroundColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional 6-digit hex scene background color. When omitted, the cinematic-dark theme background is used."
     }
   }
 }

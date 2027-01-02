@@ -13,6 +13,7 @@ export type HookSceneProps = {
   eyebrow: string;
   headline: string;
   support: string;
+  backgroundColor?: string;
 };
 
 /**
@@ -23,6 +24,7 @@ export const HookScene: FC<HookSceneProps> = ({
   eyebrow,
   headline,
   support,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const frame = useCurrentFrame();
@@ -45,7 +47,7 @@ export const HookScene: FC<HookSceneProps> = ({
   const headlineSize = headline.length > 70 ? 'heading' : 'hero';
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       <Reveal delay={0}>
         <Eyebrow>{eyebrow}</Eyebrow>
       </Reveal>

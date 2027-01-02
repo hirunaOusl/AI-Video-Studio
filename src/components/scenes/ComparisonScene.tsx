@@ -17,6 +17,7 @@ export type ComparisonSceneProps = {
   heading: string;
   left: ComparisonSide;
   right: ComparisonSide;
+  backgroundColor?: string;
 };
 
 /**
@@ -29,6 +30,7 @@ export const ComparisonScene: FC<ComparisonSceneProps> = ({
   heading,
   left,
   right,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
@@ -37,7 +39,7 @@ export const ComparisonScene: FC<ComparisonSceneProps> = ({
   const sides = [left, right] as const;
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       {eyebrow ? (
         <Reveal delay={0}>
           <Eyebrow>{eyebrow}</Eyebrow>

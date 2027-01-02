@@ -4,7 +4,10 @@
   "description": "Props for the reusable statistics scene.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["heading", "stats"],
+  "required": [
+    "heading",
+    "stats"
+  ],
   "properties": {
     "eyebrow": {
       "type": "string",
@@ -23,7 +26,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["value", "label"],
+        "required": [
+          "value",
+          "label"
+        ],
         "properties": {
           "value": {
             "type": "string",
@@ -37,6 +43,11 @@
           }
         }
       }
+    },
+    "backgroundColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional 6-digit hex scene background color. When omitted, the cinematic-dark theme background is used."
     }
   }
 }

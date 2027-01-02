@@ -9,6 +9,10 @@ export type StudioClientBundle = {
 
 let cachedBundle: Promise<StudioClientBundle> | null = null;
 
+export const invalidateStudioClientBundle = (): void => {
+  cachedBundle = null;
+};
+
 export const buildStudioClient = (): Promise<StudioClientBundle> => {
   if (cachedBundle) {
     return cachedBundle;

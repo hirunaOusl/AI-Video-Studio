@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -28,9 +29,15 @@ import {
   sanitizeStudioErrors,
   sanitizeStudioText,
 } from '../studio/server/sanitize';
-import {startStudioServer, type StudioServer} from '../studio/server/server';
+import {
+  MAX_STUDIO_DOCUMENT_BODY_BYTES,
+  startStudioServer,
+  type StudioServer,
+} from '../studio/server/server';
 import type {
   StudioAiStatus,
+  StudioDocumentResponse,
+  StudioDocumentWriteResponse,
   StudioProjectDetailResponse,
   StudioProjectsResponse,
   StudioScenesResponse,
@@ -261,6 +268,141 @@ const writeBrokenProject = (tempRoot: string): void => {
   );
 };
 
+const createStudioDocumentContent = (
+  slug = FIXTURE_SLUG,
+  hookTitle = 'Studio Hook',
+): Record<string, unknown> => {
+  return {
+    schemaVersion: 1,
+    kind: 'studio-document',
+    projectSlug: slug,
+    durationInFrames: 300,
+    scenes: [
+      {
+        id: 'scene-hook',
+        component: 'hook',
+        slot: 'hook',
+        title: hookTitle,
+        durationInFrames: 150,
+        props: {
+          eyebrow: 'AI Video Studio',
+          headline: 'A clear hook for the fixture.',
+          support: 'A short supporting line that frames the idea.',
+        },
+        sourceSceneId: 'hook',
+      },
+    ],
+    tracks: [
+      {
+        id: 'track-video',
+        kind: 'video',
+        name: 'Main Video',
+        order: 0,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+      {
+        id: 'track-overlay',
+        kind: 'overlay',
+        name: 'Overlays',
+        order: 1,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+      {
+        id: 'track-audio',
+        kind: 'audio',
+        name: 'Audio',
+        order: 2,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+    ],
+    clips: [
+      {
+        id: 'clip-hook',
+        trackId: 'track-video',
+        kind: 'scene',
+        refId: 'scene-hook',
+        startFrame: 0,
+        durationInFrames: 150,
+        sourceStartFrame: 0,
+      },
+    ],
+    overlays: [],
+    transitions: [],
+    audio: [],
+  };
+};
+
+const createLegacyStudioDocumentContent = (
+  hookTitle = 'Legacy Hook',
+): Record<string, unknown> => {
+  return {
+    schemaVersion: 1,
+    kind: 'studio-document',
+    projectSlug: LEGACY_FIXTURE_SLUG,
+    durationInFrames: 30,
+    scenes: [
+      {
+        id: 'scene-legacy',
+        component: 'L01Hook',
+        slot: 'hook',
+        title: hookTitle,
+        durationInFrames: 30,
+        props: {label: 'Legacy hook'},
+        sourceSceneId: 'L01Hook',
+      },
+    ],
+    tracks: [
+      {
+        id: 'track-video',
+        kind: 'video',
+        name: 'Main Video',
+        order: 0,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+      {
+        id: 'track-overlay',
+        kind: 'overlay',
+        name: 'Overlays',
+        order: 1,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+      {
+        id: 'track-audio',
+        kind: 'audio',
+        name: 'Audio',
+        order: 2,
+        locked: false,
+        hidden: false,
+        muted: false,
+      },
+    ],
+    clips: [
+      {
+        id: 'clip-legacy',
+        trackId: 'track-video',
+        kind: 'scene',
+        refId: 'scene-legacy',
+        startFrame: 0,
+        durationInFrames: 30,
+        sourceStartFrame: 0,
+      },
+    ],
+    overlays: [],
+    transitions: [],
+    audio: [],
+  };
+};
+
 const writeAiConfig = (
   tempRoot: string,
   options: {readonly apiKeyEnvVar?: string} = {},
@@ -313,6 +455,7 @@ const request = (
   options: {
     readonly method?: string;
     readonly headers?: Record<string, string>;
+    readonly body?: string | Buffer;
   } = {},
 ): Promise<TestResponse> => {
   return new Promise<TestResponse>((resolve, reject) => {
@@ -343,7 +486,11 @@ const request = (
       req.destroy(new Error('Test HTTP request timed out.'));
     });
     req.on('error', reject);
-    req.end();
+    if (options.body !== undefined) {
+      req.end(options.body);
+    } else {
+      req.end();
+    }
   });
 };
 
@@ -354,6 +501,28 @@ const parseJson = <T>(response: TestResponse): T => {
     'response must be JSON',
   );
   return JSON.parse(response.body) as T;
+};
+
+const putStudioDocument = (
+  server: StudioServer,
+  payload: unknown,
+  options: {
+    readonly slug?: string;
+    readonly headers?: Record<string, string>;
+    readonly body?: string | Buffer;
+  } = {},
+): Promise<TestResponse> => {
+  const slug = options.slug ?? FIXTURE_SLUG;
+  return request(server, `/api/projects/${slug}/studio-document`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...options.headers,
+    },
+    ...(options.body !== undefined
+      ? {body: options.body}
+      : {body: JSON.stringify(payload)}),
+  });
 };
 
 const startFixtureServer = async (
@@ -983,7 +1152,7 @@ test('Studio API rejects traversal, invalid slugs, cross-origin requests, and wr
   });
   assert.equal(allowedLocalhost.status, 200);
 
-  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+  for (const method of ['PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
     const response = await request(instance, '/api/projects', {method});
     assert.equal(response.status, 405, `method ${method}`);
     assert.equal(response.headers.allow, 'GET, HEAD');
@@ -993,6 +1162,16 @@ test('Studio API rejects traversal, invalid slugs, cross-origin requests, and wr
       'METHOD_NOT_ALLOWED',
     );
   }
+
+  const postWithoutJson = await request(instance, '/api/projects', {
+    method: 'POST',
+  });
+  assert.equal(postWithoutJson.status, 415);
+  assert.equal(
+    parseJson<{error: string}>(postWithoutJson).error,
+    'UNSUPPORTED_MEDIA_TYPE',
+  );
+  assert.equal(postWithoutJson.headers['access-control-allow-origin'], undefined);
 
   const compatibilityResponse = await request(
     instance,
@@ -1089,4 +1268,619 @@ test('project listing helper discovers fixtures with sanitized errors without mu
   assert.equal(listing.projects.length, 1);
   assert.equal(listing.invalidProjects.length, 1);
   assert.equal(listing.invalidProjects[0]?.errors[0], 'Project validation failed safely.');
+});
+
+test('Studio document API creates, reads, updates, and supports legacy projects', async (t) => {
+  const tempRoot = await createFixtureRoot(t);
+  const projectDir = path.join(tempRoot, 'projects', FIXTURE_SLUG);
+  const projectPath = path.join(projectDir, 'project.json');
+  const scriptPath = path.join(projectDir, 'script.json');
+  const configPath = path.join(tempRoot, 'opencode.json');
+  const studioPath = path.join(projectDir, 'studio.json');
+  const canonicalBefore = {
+    project: readFileSync(projectPath, 'utf8'),
+    script: readFileSync(scriptPath, 'utf8'),
+    config: readFileSync(configPath, 'utf8'),
+  };
+  const {instance, errors} = await startFixtureServer(t, tempRoot);
+  const documentPath = `/api/projects/${FIXTURE_SLUG}/studio-document`;
+
+  const absent = await request(instance, documentPath);
+  assert.equal(absent.status, 404);
+  assert.equal(
+    parseJson<{error: string; message: string}>(absent).error,
+    'STUDIO_DOCUMENT_NOT_FOUND',
+  );
+  assert.equal(absent.headers['x-content-type-options'], 'nosniff');
+  assert.equal(absent.headers['cache-control'], 'no-store');
+  assert.equal(absent.headers['access-control-allow-origin'], undefined);
+  assert.equal(absent.body.includes(SECRET_VALUE), false);
+  assert.equal(absent.body.includes(tempRoot), false);
+
+  const content = createStudioDocumentContent();
+  const createResponse = await putStudioDocument(instance, {
+    content,
+    expectedRevision: null,
+  }, {
+    headers: {
+      Origin: instance.url,
+      'Sec-Fetch-Site': 'same-origin',
+    },
+  });
+  assert.equal(createResponse.status, 200);
+  assert.match(String(createResponse.headers['content-type']), /^application\/json/);
+  assert.match(
+    String(createResponse.headers['content-security-policy']),
+    /default-src 'self'/,
+  );
+  assert.equal(createResponse.headers['x-frame-options'], 'DENY');
+  assert.equal(createResponse.headers['cache-control'], 'no-store');
+  assert.equal(createResponse.headers['access-control-allow-origin'], undefined);
+  assert.equal(createResponse.body.includes(SECRET_VALUE), false);
+  assert.equal(createResponse.body.includes(tempRoot), false);
+  const created = parseJson<StudioDocumentWriteResponse>(createResponse);
+  assert.equal(created.created, true);
+  assert.equal(created.revision, 1);
+  assert.equal(created.document.revision, 1);
+  assert.equal(created.document.projectSlug, FIXTURE_SLUG);
+  assert.equal(created.document.scenes[0]?.title, 'Studio Hook');
+  assert.match(created.hash, /^[0-9a-f]{64}$/);
+  assert.equal(existsSync(studioPath), true);
+  assert.deepEqual(
+    JSON.parse(readFileSync(studioPath, 'utf8')),
+    created.document,
+  );
+  assert.equal(
+    readdirSync(projectDir).some((name) => name.endsWith('.tmp')),
+    false,
+  );
+  assert.equal(readFileSync(projectPath, 'utf8'), canonicalBefore.project);
+  assert.equal(readFileSync(scriptPath, 'utf8'), canonicalBefore.script);
+  assert.equal(readFileSync(configPath, 'utf8'), canonicalBefore.config);
+
+  const getResponse = await request(instance, documentPath);
+  assert.equal(getResponse.status, 200);
+  const fetched = parseJson<StudioDocumentResponse>(getResponse);
+  assert.deepEqual(fetched, {
+    document: created.document,
+    revision: 1,
+    hash: created.hash,
+  });
+
+  const headResponse = await request(instance, documentPath, {method: 'HEAD'});
+  assert.equal(headResponse.status, 200);
+  assert.equal(headResponse.body, '');
+  assert.match(
+    String(headResponse.headers['content-type']),
+    /^application\/json/,
+  );
+
+  const updateResponse = await putStudioDocument(instance, {
+    content: createStudioDocumentContent(FIXTURE_SLUG, 'Updated Hook'),
+    expectedRevision: 1,
+    expectedHash: created.hash,
+  });
+  assert.equal(updateResponse.status, 200);
+  const updated = parseJson<StudioDocumentWriteResponse>(updateResponse);
+  assert.equal(updated.created, false);
+  assert.equal(updated.revision, 2);
+  assert.equal(updated.document.revision, 2);
+  assert.equal(updated.document.scenes[0]?.title, 'Updated Hook');
+  assert.notEqual(updated.hash, created.hash);
+
+  const fetchedAfterUpdate = parseJson<StudioDocumentResponse>(
+    await request(instance, documentPath),
+  );
+  assert.deepEqual(fetchedAfterUpdate, {
+    document: updated.document,
+    revision: 2,
+    hash: updated.hash,
+  });
+  assert.equal(readFileSync(projectPath, 'utf8'), canonicalBefore.project);
+  assert.equal(readFileSync(scriptPath, 'utf8'), canonicalBefore.script);
+  assert.equal(readFileSync(configPath, 'utf8'), canonicalBefore.config);
+  assert.deepEqual(errors, []);
+
+  const legacyRoot = createTempRoot(t);
+  writeValidLegacyProject(legacyRoot);
+  const legacyDir = path.join(legacyRoot, 'projects', LEGACY_FIXTURE_SLUG);
+  await writeGeneratedRegistry(legacyRoot);
+  const legacyProjectPath = path.join(legacyDir, 'project.json');
+  const legacyPlanPath = path.join(legacyDir, 'scene-plan.json');
+  const legacyBefore = {
+    project: readFileSync(legacyProjectPath, 'utf8'),
+    plan: readFileSync(legacyPlanPath, 'utf8'),
+  };
+  const legacyServer = await startFixtureServer(t, legacyRoot);
+  const legacyDocumentPath =
+    `/api/projects/${LEGACY_FIXTURE_SLUG}/studio-document`;
+
+  const legacyAbsent = await request(legacyServer.instance, legacyDocumentPath);
+  assert.equal(legacyAbsent.status, 404);
+  assert.equal(
+    parseJson<{error: string}>(legacyAbsent).error,
+    'STUDIO_DOCUMENT_NOT_FOUND',
+  );
+
+  const legacyCreated = parseJson<StudioDocumentWriteResponse>(
+    await putStudioDocument(
+      legacyServer.instance,
+      {
+        content: createLegacyStudioDocumentContent(),
+        expectedRevision: null,
+      },
+      {slug: LEGACY_FIXTURE_SLUG},
+    ),
+  );
+  assert.equal(legacyCreated.created, true);
+  assert.equal(legacyCreated.revision, 1);
+  assert.equal(legacyCreated.document.scenes[0]?.component, 'L01Hook');
+
+  const legacyUpdated = parseJson<StudioDocumentWriteResponse>(
+    await putStudioDocument(
+      legacyServer.instance,
+      {
+        content: createLegacyStudioDocumentContent('Legacy Hook Updated'),
+        expectedRevision: 1,
+      },
+      {slug: LEGACY_FIXTURE_SLUG},
+    ),
+  );
+  assert.equal(legacyUpdated.created, false);
+  assert.equal(legacyUpdated.revision, 2);
+  assert.equal(
+    legacyUpdated.document.scenes[0]?.title,
+    'Legacy Hook Updated',
+  );
+  const legacyFetched = parseJson<StudioDocumentResponse>(
+    await request(legacyServer.instance, legacyDocumentPath),
+  );
+  assert.equal(legacyFetched.revision, 2);
+  assert.equal(readFileSync(legacyProjectPath, 'utf8'), legacyBefore.project);
+  assert.equal(readFileSync(legacyPlanPath, 'utf8'), legacyBefore.plan);
+  assert.deepEqual(legacyServer.errors, []);
+});
+
+test('Studio document API enforces concurrency, validation, JSON, and body limits', async (t) => {
+  const tempRoot = createTempRoot(t);
+  writeValidScriptProject(tempRoot);
+  const projectDir = path.join(tempRoot, 'projects', FIXTURE_SLUG);
+  await writeGeneratedRegistry(tempRoot);
+  const studioPath = path.join(projectDir, 'studio.json');
+  const {instance, errors} = await startFixtureServer(t, tempRoot);
+  const documentPath = `/api/projects/${FIXTURE_SLUG}/studio-document`;
+
+  const missingUpdate = await putStudioDocument(instance, {
+    content: createStudioDocumentContent(),
+    expectedRevision: 1,
+  });
+  assert.equal(missingUpdate.status, 409);
+  assert.equal(
+    parseJson<{error: string}>(missingUpdate).error,
+    'REVISION_CONFLICT',
+  );
+  assert.equal(existsSync(studioPath), false);
+
+  for (const pathName of [
+    '/api/projects/Bad_Slug/studio-document',
+    '/api/projects/studio_fixture/studio-document',
+  ]) {
+    const getInvalid = await request(instance, pathName);
+    assert.equal(getInvalid.status, 400);
+    assert.equal(
+      parseJson<{error: string}>(getInvalid).error,
+      'INVALID_SLUG',
+    );
+    const putInvalid = await putStudioDocument(
+      instance,
+      {content: createStudioDocumentContent(), expectedRevision: null},
+      {slug: pathName.split('/')[3] ?? ''},
+    );
+    assert.equal(putInvalid.status, 400);
+    assert.equal(
+      parseJson<{error: string}>(putInvalid).error,
+      'INVALID_SLUG',
+    );
+    assert.equal(getInvalid.body.includes(SECRET_VALUE), false);
+    assert.equal(putInvalid.body.includes(tempRoot), false);
+  }
+
+  const missingProjectGet = await request(
+    instance,
+    '/api/projects/missing-project/studio-document',
+  );
+  assert.equal(missingProjectGet.status, 404);
+  assert.equal(
+    parseJson<{error: string}>(missingProjectGet).error,
+    'PROJECT_NOT_FOUND',
+  );
+  const missingProjectPut = await putStudioDocument(
+    instance,
+    {content: createStudioDocumentContent('missing-project'), expectedRevision: null},
+    {slug: 'missing-project'},
+  );
+  assert.equal(missingProjectPut.status, 404);
+  assert.equal(
+    parseJson<{error: string}>(missingProjectPut).error,
+    'PROJECT_NOT_FOUND',
+  );
+  assert.equal(existsSync(studioPath), false);
+
+  const created = parseJson<StudioDocumentWriteResponse>(
+    await putStudioDocument(instance, {
+      content: createStudioDocumentContent(),
+      expectedRevision: null,
+    }),
+  );
+  const rawAfterCreate = readFileSync(studioPath, 'utf8');
+  assert.equal(created.revision, 1);
+
+  const conflictCases: Array<{
+    readonly payload: unknown;
+    readonly code: string;
+  }> = [
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: null,
+      },
+      code: 'REVISION_CONFLICT',
+    },
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: 7,
+      },
+      code: 'REVISION_CONFLICT',
+    },
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: 1,
+        expectedHash: '0'.repeat(64),
+      },
+      code: 'HASH_CONFLICT',
+    },
+  ];
+  for (const testCase of conflictCases) {
+    const response = await putStudioDocument(instance, testCase.payload);
+    assert.equal(response.status, 409, testCase.code);
+    assert.equal(parseJson<{error: string}>(response).error, testCase.code);
+    assert.equal(readFileSync(studioPath, 'utf8'), rawAfterCreate);
+  }
+
+  for (const testCase of [
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: 1.5,
+      },
+      code: 'INVALID_EXPECTED_REVISION',
+    },
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: '1',
+      },
+      code: 'INVALID_EXPECTED_REVISION',
+    },
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: 1,
+        expectedHash: 'not-a-hash',
+      },
+      code: 'INVALID_EXPECTED_HASH',
+    },
+    {
+      payload: {
+        content: createStudioDocumentContent(),
+        expectedRevision: null,
+        expectedHash: created.hash,
+      },
+      code: 'INVALID_EXPECTED_HASH',
+    },
+  ]) {
+    const response = await putStudioDocument(instance, testCase.payload);
+    assert.equal(response.status, 400, testCase.code);
+    assert.equal(parseJson<{error: string}>(response).error, testCase.code);
+    assert.equal(readFileSync(studioPath, 'utf8'), rawAfterCreate);
+  }
+
+  const malformedBody = `{"content": ${SECRET_VALUE} ${tempRoot}`;
+  const malformed = await putStudioDocument(instance, null, {
+    body: malformedBody,
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(malformed).error,
+    'INVALID_JSON',
+  );
+  assert.equal(malformed.body.includes(SECRET_VALUE), false);
+  assert.equal(malformed.body.includes(tempRoot), false);
+  assert.equal(malformed.body.includes('tokenrouter'), false);
+
+  for (const body of ['[]', 'null', '"text"']) {
+    const response = await putStudioDocument(instance, null, {body});
+    assert.equal(response.status, 400);
+    assert.equal(
+      parseJson<{error: string}>(response).error,
+      'INVALID_REQUEST_BODY',
+    );
+  }
+
+  const missingContent = await putStudioDocument(instance, {
+    expectedRevision: null,
+  });
+  assert.equal(missingContent.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(missingContent).error,
+    'INVALID_REQUEST_BODY',
+  );
+
+  const missingRevision = await putStudioDocument(instance, {
+    content: createStudioDocumentContent(),
+  });
+  assert.equal(missingRevision.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(missingRevision).error,
+    'INVALID_REQUEST_BODY',
+  );
+
+  const unexpectedField = await putStudioDocument(instance, {
+    content: createStudioDocumentContent(),
+    expectedRevision: null,
+    extra: true,
+  });
+  assert.equal(unexpectedField.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(unexpectedField).error,
+    'UNEXPECTED_FIELD',
+  );
+
+  const clientRevisionContent = {
+    ...createStudioDocumentContent(),
+    revision: 1,
+  };
+  const clientRevision = await putStudioDocument(instance, {
+    content: clientRevisionContent,
+    expectedRevision: 1,
+  });
+  assert.equal(clientRevision.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(clientRevision).error,
+    'CLIENT_REVISION_NOT_ALLOWED',
+  );
+
+  const wrongSlug = await putStudioDocument(instance, {
+    content: createStudioDocumentContent('other-project'),
+    expectedRevision: 1,
+  });
+  assert.equal(wrongSlug.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(wrongSlug).error,
+    'PROJECT_SLUG_MISMATCH',
+  );
+
+  const invalidComponentContent = createStudioDocumentContent();
+  const invalidScenes = invalidComponentContent.scenes as Array<
+    Record<string, unknown>
+  >;
+  invalidScenes[0] = {
+    ...(invalidScenes[0] ?? {}),
+    component: 'not-a-real-component',
+  };
+  const invalidComponent = await putStudioDocument(instance, {
+    content: invalidComponentContent,
+    expectedRevision: 1,
+  });
+  assert.equal(invalidComponent.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(invalidComponent).error,
+    'UNKNOWN_SCENE_COMPONENT',
+  );
+
+  const textPlain = await putStudioDocument(
+    instance,
+    {content: createStudioDocumentContent(), expectedRevision: 1},
+    {headers: {'Content-Type': 'text/plain'}},
+  );
+  assert.equal(textPlain.status, 415);
+  assert.equal(
+    parseJson<{error: string}>(textPlain).error,
+    'UNSUPPORTED_MEDIA_TYPE',
+  );
+
+  const missingContentType = await request(instance, documentPath, {
+    method: 'PUT',
+    headers: {},
+    body: JSON.stringify({
+      content: createStudioDocumentContent(),
+      expectedRevision: 1,
+    }),
+  });
+  assert.equal(missingContentType.status, 415);
+  assert.equal(
+    parseJson<{error: string}>(missingContentType).error,
+    'UNSUPPORTED_MEDIA_TYPE',
+  );
+  assert.equal(missingContentType.headers['access-control-allow-origin'], undefined);
+
+  const oversizedBody = `${JSON.stringify({
+    content: createStudioDocumentContent(),
+    expectedRevision: 1,
+  })}${' '.repeat(MAX_STUDIO_DOCUMENT_BODY_BYTES)}`;
+  const oversized = await putStudioDocument(instance, null, {
+    body: oversizedBody,
+  });
+  assert.equal(oversized.status, 413);
+  assert.equal(
+    parseJson<{error: string}>(oversized).error,
+    'PAYLOAD_TOO_LARGE',
+  );
+  assert.equal(oversized.body.includes(SECRET_VALUE), false);
+  assert.equal(oversized.body.includes(tempRoot), false);
+  assert.equal(readFileSync(studioPath, 'utf8'), rawAfterCreate);
+  assert.deepEqual(errors, []);
+
+  const corruptTempRoot = createTempRoot(t);
+  writeValidScriptProject(corruptTempRoot);
+  const corruptDir = path.join(
+    corruptTempRoot,
+    'projects',
+    FIXTURE_SLUG,
+  );
+  await writeGeneratedRegistry(corruptTempRoot);
+  const corruptPath = path.join(corruptDir, 'studio.json');
+  writeText(corruptPath, `{broken ${SECRET_VALUE} ${corruptTempRoot}`);
+  const corruptServer = await startFixtureServer(t, corruptTempRoot);
+  const corruptGet = await request(
+    corruptServer.instance,
+    `/api/projects/${FIXTURE_SLUG}/studio-document`,
+  );
+  assert.equal(corruptGet.status, 422);
+  assert.equal(
+    parseJson<{error: string}>(corruptGet).error,
+    'STUDIO_DOCUMENT_INVALID',
+  );
+  assert.equal(corruptGet.body.includes(SECRET_VALUE), false);
+  assert.equal(corruptGet.body.includes(corruptTempRoot), false);
+  const corruptGetRaw = readFileSync(corruptPath, 'utf8');
+  const corruptPut = await putStudioDocument(
+    corruptServer.instance,
+    {content: createStudioDocumentContent(), expectedRevision: 1},
+  );
+  assert.equal(corruptPut.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(corruptPut).error,
+    'STUDIO_DOCUMENT_INVALID',
+  );
+  assert.equal(readFileSync(corruptPath, 'utf8'), corruptGetRaw);
+
+  writeJson(corruptPath, {
+    ...createStudioDocumentContent('other-project'),
+    revision: 1,
+  });
+  const invalidStoredDocument = await request(
+    corruptServer.instance,
+    `/api/projects/${FIXTURE_SLUG}/studio-document`,
+  );
+  assert.equal(invalidStoredDocument.status, 422);
+  assert.equal(
+    parseJson<{error: string}>(invalidStoredDocument).error,
+    'PROJECT_SLUG_MISMATCH',
+  );
+  assert.equal(invalidStoredDocument.body.includes(corruptTempRoot), false);
+  assert.deepEqual(corruptServer.errors, []);
+});
+
+test('Studio document API limits PUT to its exact route and preserves local security checks', async (t) => {
+  const tempRoot = createTempRoot(t);
+  writeValidScriptProject(tempRoot);
+  const projectDir = path.join(tempRoot, 'projects', FIXTURE_SLUG);
+  await writeGeneratedRegistry(tempRoot);
+  const studioPath = path.join(projectDir, 'studio.json');
+  const {instance, errors} = await startFixtureServer(t, tempRoot);
+  const documentPath = `/api/projects/${FIXTURE_SLUG}/studio-document`;
+  const validPayload = {
+    content: createStudioDocumentContent(),
+    expectedRevision: null,
+  };
+
+  for (const method of ['POST', 'PATCH', 'DELETE', 'OPTIONS']) {
+    const response = await request(instance, documentPath, {method});
+    assert.equal(response.status, 405, `method ${method}`);
+    assert.equal(response.headers.allow, 'GET, HEAD, PUT');
+    assert.equal(
+      parseJson<{error: string}>(response).error,
+      'METHOD_NOT_ALLOWED',
+    );
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+  }
+
+  for (const pathName of [
+    '/api/health',
+    '/api/projects',
+    `/api/projects/${FIXTURE_SLUG}`,
+    `/api/projects/${FIXTURE_SLUG}/scenes`,
+    `/api/projects/${FIXTURE_SLUG}/validation`,
+    `/api/projects/${FIXTURE_SLUG}/unknown`,
+    '/api/ai/status',
+    '/',
+  ]) {
+    const response = await request(instance, pathName, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json; charset=utf-8'},
+      body: JSON.stringify(validPayload),
+    });
+    assert.equal(response.status, 405, `PUT ${pathName}`);
+    assert.equal(response.headers.allow, 'GET, HEAD');
+    assert.equal(
+      parseJson<{error: string}>(response).error,
+      'METHOD_NOT_ALLOWED',
+    );
+    assert.equal(response.body.includes(SECRET_VALUE), false);
+    assert.equal(response.body.includes(tempRoot), false);
+  }
+  assert.equal(existsSync(studioPath), false);
+
+  const invalidPutPath = await putStudioDocument(instance, validPayload, {
+    slug: '%2e%2e%2fopencode.json',
+  });
+  assert.equal(invalidPutPath.status, 400);
+  assert.equal(
+    parseJson<{error: string}>(invalidPutPath).error,
+    'INVALID_PATH',
+  );
+  assert.equal(existsSync(studioPath), false);
+
+  const forbiddenCases: Array<Record<string, string>> = [
+    {Host: 'evil.example'},
+    {Origin: 'http://evil.example'},
+    {Origin: 'null'},
+    {Referer: 'http://evil.example/page'},
+    {'Sec-Fetch-Site': 'cross-site'},
+  ];
+  for (const headers of forbiddenCases) {
+    const response = await putStudioDocument(instance, validPayload, {headers});
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.equal(
+      parseJson<{error: string}>(response).error,
+      'FORBIDDEN_REQUEST',
+    );
+    assert.equal(response.headers['x-content-type-options'], 'nosniff');
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.body.includes(SECRET_VALUE), false);
+    assert.equal(response.body.includes(tempRoot), false);
+    assert.equal(response.body.includes('tokenrouter'), false);
+    assert.equal(existsSync(studioPath), false);
+  }
+
+  const allowedLocalhost = await request(instance, documentPath, {
+    method: 'PUT',
+    headers: {
+      Host: `localhost:${instance.port}`,
+      Origin: `http://localhost:${instance.port}`,
+      'Sec-Fetch-Site': 'same-origin',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(validPayload),
+  });
+  assert.equal(allowedLocalhost.status, 200);
+  assert.equal(
+    parseJson<StudioDocumentWriteResponse>(allowedLocalhost).created,
+    true,
+  );
+  assert.match(
+    String(allowedLocalhost.headers['content-security-policy']),
+    /default-src 'self'/,
+  );
+  assert.equal(allowedLocalhost.headers['x-content-type-options'], 'nosniff');
+  assert.equal(allowedLocalhost.headers['cache-control'], 'no-store');
+  assert.equal(allowedLocalhost.headers['access-control-allow-origin'], undefined);
+
+  const existingGet = await request(instance, `/api/projects/${FIXTURE_SLUG}`);
+  assert.equal(existingGet.status, 200);
+  assert.deepEqual(errors, []);
 });

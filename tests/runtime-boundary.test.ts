@@ -881,11 +881,23 @@ test('Studio client runtime graph stays browser-safe and separate from server co
     'studio/client/main.tsx',
     'studio/client/App.tsx',
     'studio/client/components/Dashboard.tsx',
+    'studio/client/components/StudioAiWorkflow.tsx',
     'studio/client/components/ProjectWorkspace.tsx',
     'studio/client/components/ProjectPreview.tsx',
+    'studio/client/components/ImageAssetPicker.tsx',
+    'studio/client/components/ImageVisualControls.tsx',
+    'studio/client/components/StudioTimelineEditor.tsx',
+    'studio/client/components/StudioOverlayEditor.tsx',
+    'studio/client/components/StudioAssetManager.tsx',
+    'studio/client/components/StudioAudioEditor.tsx',
+    'studio/client/components/StudioExportPanel.tsx',
+    'studio/client/studio-image-assets.ts',
     'studio/client/styles.css',
+    'studio/shared/assets.ts',
+    'studio/shared/studio-preview.ts',
     'studio/shared/slug.ts',
     'src/compositions/ProjectComposition.tsx',
+    'src/compositions/StudioComposition.tsx',
     'src/registry/projects.ts',
     'src/registry/projects.generated.ts',
   ]) {
@@ -921,6 +933,91 @@ test('Studio client runtime graph stays browser-safe and separate from server co
     false,
     'Studio client must not reach Node-side scripts',
   );
+});
+
+test('Studio autosave and recovery helpers stay browser-safe and Node/server-free', () => {
+  const expectedFilesByEntry: Readonly<Record<string, readonly string[]>> = {
+    'studio/client/studio-autosave.ts': [
+      'studio/client/studio-autosave.ts',
+      'studio/client/studio-editor.ts',
+      'studio/client/studio-scene-props.ts',
+    ],
+    'studio/client/studio-recovery.ts': [
+      'studio/client/studio-recovery.ts',
+      'studio/client/studio-autosave.ts',
+      'studio/client/studio-editor.ts',
+      'studio/client/studio-scene-props.ts',
+      'studio/shared/slug.ts',
+      'studio/shared/studio-timeline.ts',
+    ],
+    'studio/client/studio-history.ts': [
+      'studio/client/studio-history.ts',
+      'studio/client/studio-autosave.ts',
+      'studio/client/studio-editor.ts',
+      'studio/client/studio-scene-props.ts',
+    ],
+    'studio/client/studio-scene-props.ts': [
+      'studio/client/studio-scene-props.ts',
+    ],
+    'studio/client/studio-image-assets.ts': [
+      'studio/client/studio-image-assets.ts',
+      'studio/shared/assets.ts',
+      'studio/shared/slug.ts',
+    ],
+  };
+  for (const [relativeEntry, expectedFiles] of Object.entries(
+    expectedFilesByEntry,
+  )) {
+    const graph = traceRuntimeGraph(
+      path.join(repoRoot, relativeEntry),
+    );
+    assert.deepEqual(graph.unresolved, [], relativeEntry);
+    assert.deepEqual(graph.nonStaticImports, [], relativeEntry);
+    assert.equal(
+      graph.externalSpecifiers.size,
+      0,
+      `${relativeEntry} must not import external runtime packages`,
+    );
+    const relativeFiles = [...graph.files].map(toRelative);
+    for (const expected of expectedFiles) {
+      assert.ok(
+        relativeFiles.includes(expected),
+        `expected ${relativeEntry} runtime file: ${expected}`,
+      );
+    }
+    for (const forbidden of [
+      'studio/server/server.ts',
+      'studio/server/projects.ts',
+      'studio/server/sanitize.ts',
+      'studio/server/studio-store.ts',
+      'studio/server/studio-document-validation.ts',
+      'scripts/lib/project-discovery.ts',
+      'scripts/lib/validate-project.ts',
+      'src/lib/validate.ts',
+      'src/lib/validate-script.ts',
+    ]) {
+      assert.equal(
+        relativeFiles.includes(forbidden),
+        false,
+        `${relativeEntry} runtime graph must not reach: ${forbidden}`,
+      );
+    }
+    assert.equal(
+      relativeFiles.some((file) => file.startsWith('studio/server/')),
+      false,
+      `${relativeEntry} must not reach server-only modules`,
+    );
+    assert.equal(
+      relativeFiles.some((file) => file.startsWith('scripts/')),
+      false,
+      `${relativeEntry} must not reach Node-side scripts`,
+    );
+    assert.equal(
+      relativeFiles.some((file) => file.startsWith('node_modules/')),
+      false,
+      `${relativeEntry} must not traverse node_modules`,
+    );
+  }
 });
 
 test('Studio shared API types are type-only and Studio server graph stays server-side', () => {
@@ -975,9 +1072,14 @@ test('Studio shared API types are type-only and Studio server graph stays server
   const relativeFiles = [...graph.files].map(toRelative);
   for (const expected of [
     'studio/server/server.ts',
+    'studio/server/assets.ts',
+    'studio/server/ai-workflow.ts',
+    'studio/server/render-jobs.ts',
+    'studio/server/studio-publish.ts',
     'studio/server/projects.ts',
     'studio/server/sanitize.ts',
     'studio/server/client-bundle.ts',
+    'studio/shared/assets.ts',
     'studio/shared/slug.ts',
     'scripts/lib/project-discovery.ts',
     'scripts/lib/ai/ai-config.ts',
@@ -1007,5 +1109,59 @@ test('Studio shared API types are type-only and Studio server graph stays server
     relativeFiles.some((file) => file.startsWith('studio/client/')),
     false,
     'Studio server must not import client-only modules',
+  );
+});
+
+test('Studio shared timeline engine stays browser-safe and Node-free', () => {
+  const documentPath = path.join(repoRoot, 'studio/shared/studio-document.ts');
+  assert.deepEqual(
+    withApi((api) => readRuntimeImports(api, documentPath)),
+    [],
+  );
+
+  const timelinePath = path.join(repoRoot, 'studio/shared/studio-timeline.ts');
+  const graph = traceRuntimeGraph(timelinePath);
+  assert.deepEqual(graph.unresolved, []);
+  assert.deepEqual(graph.nonStaticImports, []);
+  assert.equal(graph.externalSpecifiers.size, 0);
+  assert.deepEqual(
+    [...graph.files].map(toRelative).sort(),
+    [
+      'studio/shared/studio-timeline.ts',
+      'studio/shared/studio-motion.ts',
+      'studio/shared/studio-preview.ts',
+    ].sort(),
+  );
+});
+
+test('Studio shared image asset helpers stay browser-safe and Node-free', () => {
+  const assetsPath = path.join(repoRoot, 'studio/shared/assets.ts');
+  const graph = traceRuntimeGraph(assetsPath);
+  assert.deepEqual(graph.unresolved, []);
+  assert.deepEqual(graph.nonStaticImports, []);
+  assert.equal(graph.externalSpecifiers.size, 0);
+  assert.deepEqual(
+    [...graph.files].map(toRelative).sort(),
+    ['studio/shared/assets.ts', 'studio/shared/slug.ts'].sort(),
+  );
+
+  const previewPath = path.join(repoRoot, 'studio/shared/studio-preview.ts');
+  const previewGraph = traceRuntimeGraph(previewPath);
+  assert.deepEqual(previewGraph.unresolved, []);
+  assert.deepEqual(previewGraph.nonStaticImports, []);
+  assert.equal(previewGraph.externalSpecifiers.size, 0);
+  assert.deepEqual(
+    [...previewGraph.files].map(toRelative).sort(),
+    ['studio/shared/studio-preview.ts'],
+  );
+
+  const renderPath = path.join(repoRoot, 'studio/shared/studio-render.ts');
+  const renderGraph = traceRuntimeGraph(renderPath);
+  assert.deepEqual(renderGraph.unresolved, []);
+  assert.deepEqual(renderGraph.nonStaticImports, []);
+  assert.equal(renderGraph.externalSpecifiers.size, 0);
+  assert.deepEqual(
+    [...renderGraph.files].map(toRelative).sort(),
+    ['studio/shared/studio-preview.ts', 'studio/shared/studio-render.ts'].sort(),
   );
 });

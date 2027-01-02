@@ -15,6 +15,7 @@ export type StatisticsSceneProps = {
   eyebrow?: string;
   heading: string;
   stats: StatisticItem[];
+  backgroundColor?: string;
 };
 
 /**
@@ -25,6 +26,7 @@ export const StatisticsScene: FC<StatisticsSceneProps> = ({
   eyebrow,
   heading,
   stats,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
@@ -36,7 +38,7 @@ export const StatisticsScene: FC<StatisticsSceneProps> = ({
   const singleCard = stats.length === 1;
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       {eyebrow ? (
         <Reveal delay={0}>
           <Eyebrow>{eyebrow}</Eyebrow>

@@ -96,7 +96,7 @@ const AppHeader = ({path}: {readonly path: string}) => {
         <div className="app-header__status">
           <span className="readonly-pill">
             <span className="readonly-pill__dot" />
-            Read-only
+            Local only
           </span>
           <span
             className={`ai-pill ${

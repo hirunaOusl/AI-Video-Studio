@@ -626,7 +626,7 @@ test('Root registers DemoExplainer and generated projects through the static run
   const tree = RemotionRoot({}) as ReactNode;
   const compositionProps = collectCompositionProps(tree);
 
-  assert.equal(compositionProps.length, 2);
+  assert.equal(compositionProps.length, 3);
   const demoProps = compositionProps.find((props) => props.id === 'DemoExplainer');
   assert.ok(demoProps);
   assert.equal(demoProps.id, 'DemoExplainer');
@@ -644,4 +644,17 @@ test('Root registers DemoExplainer and generated projects through the static run
   assert.equal(aiProps.width, 1920);
   assert.equal(aiProps.height, 1080);
   assert.deepEqual(aiProps.defaultProps, {projectSlug: 'how-ai-works'});
+
+  const studioProps = compositionProps.find(
+    (props) => props.id === 'StudioDocument',
+  );
+  assert.ok(studioProps);
+  assert.equal(studioProps.id, 'StudioDocument');
+  assert.equal(studioProps.fps, 30);
+  assert.equal(studioProps.width, 1920);
+  assert.equal(studioProps.height, 1080);
+  assert.equal(
+    (studioProps.defaultProps as {readonly projectSlug?: unknown}).projectSlug,
+    'demo-explainer',
+  );
 });

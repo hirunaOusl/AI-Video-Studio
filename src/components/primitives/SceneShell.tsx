@@ -1,21 +1,29 @@
 import type {FC, ReactNode} from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
+import {resolveSceneBackground} from '../../lib/scene-background';
 import {getLayoutScale, useStudioTheme} from '../../lib/theme';
 
 export type SceneShellProps = {
   children: ReactNode;
   /** Vertical placement of the scene content inside the safe area. */
   align?: 'center' | 'flex-start';
+  /** Optional 6-digit hex background color. Defaults to the theme background. */
+  backgroundColor?: string;
 };
 
 /**
  * Shared frame for every scene: cinematic-dark background, safe-area padding,
  * and a restrained mono footer. All values come from style tokens.
  */
-export const SceneShell: FC<SceneShellProps> = ({children, align = 'center'}) => {
+export const SceneShell: FC<SceneShellProps> = ({
+  children,
+  align = 'center',
+  backgroundColor,
+}) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
   const scale = getLayoutScale(width, height);
+  const background = resolveSceneBackground(backgroundColor, theme);
 
   const paddingX = theme.safeArea.x * scale;
   const paddingY = theme.safeArea.y * scale;
@@ -23,7 +31,7 @@ export const SceneShell: FC<SceneShellProps> = ({children, align = 'center'}) =>
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: theme.colors.background,
+        backgroundColor: background.baseColor,
         color: theme.colors.text,
         fontFamily: theme.fonts.body,
         overflow: 'hidden',
@@ -31,7 +39,7 @@ export const SceneShell: FC<SceneShellProps> = ({children, align = 'center'}) =>
     >
       <AbsoluteFill
         style={{
-          background: `radial-gradient(circle at 16% 10%, ${theme.colors.accentSoft}, transparent 44%), linear-gradient(155deg, ${theme.colors.background} 0%, ${theme.colors.surface} 100%)`,
+          background: background.overlay,
         }}
       />
 

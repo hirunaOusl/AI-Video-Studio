@@ -13,6 +13,7 @@ export type TitleSceneProps = {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  backgroundColor?: string;
 };
 
 /**
@@ -23,6 +24,7 @@ export const TitleScene: FC<TitleSceneProps> = ({
   eyebrow,
   title,
   subtitle,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const frame = useCurrentFrame();
@@ -39,7 +41,7 @@ export const TitleScene: FC<TitleSceneProps> = ({
   const titleSize = title.length > 48 ? 'heading' : 'hero';
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       <div
         style={{
           display: 'flex',

@@ -46,7 +46,7 @@ test('scene catalog context is deterministic and derived from existing definitio
   const hook = first.scenes.find((scene) => scene.id === 'hook');
   assert.ok(hook);
   assert.deepEqual(hook.requiredProps, ['eyebrow', 'headline', 'support']);
-  assert.deepEqual(hook.optionalProps, []);
+  assert.deepEqual(hook.optionalProps, ['backgroundColor']);
   assert.deepEqual(
     hook.propsSchema,
     readJson('contracts/scene-props/hook.schema.json'),
@@ -55,14 +55,14 @@ test('scene catalog context is deterministic and derived from existing definitio
   const title = first.scenes.find((scene) => scene.id === 'title');
   assert.ok(title);
   assert.deepEqual(title.requiredProps, ['title']);
-  assert.deepEqual(title.optionalProps, ['eyebrow', 'subtitle']);
+  assert.deepEqual(title.optionalProps, ['eyebrow', 'subtitle', 'backgroundColor']);
 
   const comparison = first.scenes.find(
     (scene) => scene.id === 'comparison',
   );
   assert.ok(comparison);
   assert.deepEqual(comparison.requiredProps, ['heading', 'left', 'right']);
-  assert.deepEqual(comparison.optionalProps, ['eyebrow']);
+  assert.deepEqual(comparison.optionalProps, ['eyebrow', 'backgroundColor']);
   assert.deepEqual(
     comparison.propsSchema,
     readJson('contracts/scene-props/comparison.schema.json'),
@@ -71,7 +71,20 @@ test('scene catalog context is deterministic and derived from existing definitio
   const image = first.scenes.find((scene) => scene.id === 'image');
   assert.ok(image);
   assert.deepEqual(image.requiredProps, ['src', 'alt']);
-  assert.deepEqual(image.optionalProps, ['eyebrow', 'title', 'caption']);
+  assert.deepEqual(image.optionalProps, [
+    'eyebrow',
+    'title',
+    'caption',
+    'fit',
+    'positionX',
+    'positionY',
+    'scale',
+    'cropTop',
+    'cropRight',
+    'cropBottom',
+    'cropLeft',
+    'backgroundColor',
+  ]);
   const imageSchemaText = JSON.stringify(image.propsSchema);
   assert.match(imageSchemaText, /projects\//);
   assert.match(imageSchemaText, /png\|jpe\?g\|webp/);

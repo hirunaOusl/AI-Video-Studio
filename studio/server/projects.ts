@@ -1,3 +1,4 @@
+import {lstatSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import {loadAiConfig} from '../../scripts/lib/ai/ai-config';
 import {isAiIntegrationError} from '../../scripts/lib/ai/errors';
@@ -37,7 +38,37 @@ const getRegistryStatus = async (
   }
 };
 
+const findLatestModifiedMs = (entryPath: string, current: number): number => {
+  let stats;
+  try {
+    stats = lstatSync(entryPath);
+  } catch {
+    return current;
+  }
+  if (stats.isSymbolicLink()) {
+    return current;
+  }
+  if (stats.isFile()) {
+    return Math.max(current, stats.mtimeMs);
+  }
+  if (!stats.isDirectory()) {
+    return current;
+  }
+  let latest = current;
+  let entries;
+  try {
+    entries = readdirSync(entryPath, {withFileTypes: true});
+  } catch {
+    return latest;
+  }
+  for (const entry of entries) {
+    latest = findLatestModifiedMs(path.join(entryPath, entry.name), latest);
+  }
+  return latest;
+};
+
 const summarizeValidProject = (
+  rootDir: string,
   project: ValidDiscoveredProject,
   registryUpToDate: boolean,
 ): StudioProjectSummary => {
@@ -46,6 +77,35 @@ const summarizeValidProject = (
     project.planKind === 'script'
       ? project.resolvedPlan.scenes.length
       : project.scenePlan.scenes.length;
+  const resolvedRoot = path.resolve(rootDir);
+  const projectDir = path.join(resolvedRoot, 'projects', project.slug);
+  let createdAt = new Date(0).toISOString();
+  let updatedAt = createdAt;
+  try {
+    const stats = lstatSync(path.join(projectDir, 'project.json'));
+    if (stats.isSymbolicLink() || !stats.isFile()) {
+      throw new Error('project.json must be a regular file');
+    }
+    const createdMs =
+      stats.birthtimeMs > 0 ? stats.birthtimeMs : stats.mtimeMs;
+    createdAt = new Date(createdMs).toISOString();
+    let latestMs = stats.mtimeMs;
+    latestMs = findLatestModifiedMs(projectDir, latestMs);
+    latestMs = findLatestModifiedMs(
+      path.join(resolvedRoot, 'public', 'projects', project.slug),
+      latestMs,
+    );
+    updatedAt = new Date(latestMs).toISOString();
+  } catch {
+    // Keep deterministic fallback if metadata cannot be inspected.
+  }
+  let hasStudioDocument = false;
+  try {
+    const studioStats = lstatSync(path.join(projectDir, 'studio.json'));
+    hasStudioDocument = !studioStats.isSymbolicLink() && studioStats.isFile();
+  } catch {
+    hasStudioDocument = false;
+  }
   return {
     slug: project.slug,
     title: manifest.title,
@@ -66,6 +126,9 @@ const summarizeValidProject = (
     valid: true,
     errors: [],
     previewAvailable: registryUpToDate,
+    hasStudioDocument,
+    createdAt,
+    updatedAt,
   };
 };
 
@@ -110,7 +173,7 @@ export const listStudioProjects = async (
   const secrets = collectSecretValues(env);
   return {
     projects: discovery.valid.map((project) =>
-      summarizeValidProject(project, registryUpToDate),
+      summarizeValidProject(rootDir, project, registryUpToDate),
     ),
     invalidProjects: discovery.invalid.map((project) =>
       describeInvalidProject(project, secrets),
@@ -144,7 +207,7 @@ export const getStudioProjectDetail = async (
     return {valid: false, slug, errors, validation};
   }
   const registryUpToDate = await getRegistryStatus(rootDir, discovery);
-  const project = summarizeValidProject(match.project, registryUpToDate);
+  const project = summarizeValidProject(rootDir, match.project, registryUpToDate);
   const validation: StudioValidationStatus = {
     slug,
     valid: true,

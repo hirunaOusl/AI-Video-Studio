@@ -12,6 +12,7 @@ export type CtaSceneProps = {
   headline: string;
   support: string;
   action: string;
+  backgroundColor?: string;
 };
 
 /**
@@ -23,6 +24,7 @@ export const CtaScene: FC<CtaSceneProps> = ({
   headline,
   support,
   action,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
@@ -31,7 +33,7 @@ export const CtaScene: FC<CtaSceneProps> = ({
   const headlineSize = headline.length > 48 ? 'heading' : 'hero';
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       <div
         style={{
           display: 'flex',

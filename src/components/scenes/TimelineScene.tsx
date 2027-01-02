@@ -17,6 +17,7 @@ export type TimelineSceneProps = {
   eyebrow?: string;
   heading: string;
   steps: TimelineStep[];
+  backgroundColor?: string;
 };
 
 /**
@@ -27,6 +28,7 @@ export const TimelineScene: FC<TimelineSceneProps> = ({
   eyebrow,
   heading,
   steps,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const frame = useCurrentFrame();
@@ -53,7 +55,7 @@ export const TimelineScene: FC<TimelineSceneProps> = ({
   const lineTop = (nodeSize - lineHeight) / 2;
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       {eyebrow ? (
         <Reveal delay={0}>
           <Eyebrow>{eyebrow}</Eyebrow>

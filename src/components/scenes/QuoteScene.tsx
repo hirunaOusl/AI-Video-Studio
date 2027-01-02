@@ -12,6 +12,7 @@ export type QuoteSceneProps = {
   quote: string;
   attribution: string;
   role?: string;
+  backgroundColor?: string;
 };
 
 /**
@@ -23,13 +24,14 @@ export const QuoteScene: FC<QuoteSceneProps> = ({
   quote,
   attribution,
   role,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
   const scale = getLayoutScale(width, height);
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       <div
         style={{
           display: 'flex',

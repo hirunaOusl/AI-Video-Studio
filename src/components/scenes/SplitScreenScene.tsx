@@ -16,6 +16,7 @@ export type SplitScreenSceneProps = {
   heading?: string;
   left: SplitScreenPanel;
   right: SplitScreenPanel;
+  backgroundColor?: string;
 };
 
 /**
@@ -27,6 +28,7 @@ export const SplitScreenScene: FC<SplitScreenSceneProps> = ({
   heading,
   left,
   right,
+  backgroundColor,
 }) => {
   const theme = useStudioTheme();
   const {width, height} = useVideoConfig();
@@ -37,7 +39,7 @@ export const SplitScreenScene: FC<SplitScreenSceneProps> = ({
   const panels = [left, right] as const;
 
   return (
-    <SceneShell>
+    <SceneShell backgroundColor={backgroundColor}>
       {eyebrow ? (
         <Reveal delay={0}>
           <Eyebrow>{eyebrow}</Eyebrow>

@@ -3,6 +3,7 @@ import type {
   StudioProjectDetailResponse,
   StudioScenesResponse,
 } from '../../shared/api';
+import type {StudioDocumentContent} from '../../shared/studio-document';
 import {
   fetchProjectDetail,
   fetchProjectScenes,
@@ -25,6 +26,7 @@ import {
   ShieldIcon,
 } from './Icons';
 import {ProjectPreview} from './ProjectPreview';
+import {StudioDocumentEditor} from './StudioDocumentEditor';
 
 type WorkspaceState = {
   readonly detail: StudioProjectDetailResponse;
@@ -98,6 +100,9 @@ export const ProjectWorkspace = ({slug}: {readonly slug: string}) => {
     readonly notFound: boolean;
   } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [studioDocument, setStudioDocument] =
+    useState<StudioDocumentContent | null>(null);
+  const [playheadFrame, setPlayheadFrame] = useState(0);
 
   useEffect(() => {
     document.title = `Project ${slug} — AI Video Studio`;
@@ -187,8 +192,8 @@ export const ProjectWorkspace = ({slug}: {readonly slug: string}) => {
             <div>
               <h2>This project needs attention</h2>
               <p>
-                Fix the validation issues below before it can be previewed.
-                Studio is read-only and made no changes.
+                Fix the validation issues below before it can be previewed and
+                edited. Studio made no changes.
               </p>
             </div>
           </div>
@@ -252,13 +257,26 @@ export const ProjectWorkspace = ({slug}: {readonly slug: string}) => {
                 {formatDurationSeconds(project.durationSeconds)}
               </span>
             </div>
-            <ProjectPreview project={project} />
+            <ProjectPreview
+              project={project}
+              studioDocument={studioDocument}
+              playheadFrame={playheadFrame}
+            />
             <p className="panel__note">
-              Playback uses the existing Remotion composition components and
-              generated runtime registry. Preview only — no editing or
-              rendering controls.
+              Preview renders the live Studio document when a{' '}
+              <code>studio.json</code> sidecar is loaded, otherwise it falls
+              back to the canonical project files. Studio edits remain in the
+              sidecar until you explicitly publish/apply them.
             </p>
           </section>
+
+          <StudioDocumentEditor
+            slug={slug}
+            fps={project.fps}
+            onDocumentChange={setStudioDocument}
+            playheadFrame={playheadFrame}
+            onPlayheadChange={setPlayheadFrame}
+          />
 
           <section className="panel storyboard-panel">
             <div className="panel__heading panel__heading--compact">
@@ -427,7 +445,8 @@ export const ProjectWorkspace = ({slug}: {readonly slug: string}) => {
               </ul>
             )}
             <p className="panel__note">
-              Validation runs against the project on disk. Studio is read-only.
+              Validation runs against the canonical project files on disk.
+              Studio document saves write only the optional sidecar.
             </p>
           </section>
         </aside>

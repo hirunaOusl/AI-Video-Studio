@@ -4,7 +4,10 @@
   "description": "Props for the reusable split-screen scene.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["left", "right"],
+  "required": [
+    "left",
+    "right"
+  ],
   "properties": {
     "eyebrow": {
       "type": "string",
@@ -19,7 +22,9 @@
     "left": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title"],
+      "required": [
+        "title"
+      ],
       "properties": {
         "title": {
           "type": "string",
@@ -36,7 +41,9 @@
     "right": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title"],
+      "required": [
+        "title"
+      ],
       "properties": {
         "title": {
           "type": "string",
@@ -49,6 +56,11 @@
           "maxLength": 160
         }
       }
+    },
+    "backgroundColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Optional 6-digit hex scene background color. When omitted, the cinematic-dark theme background is used."
     }
   }
 }
